@@ -1,0 +1,123 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v4.1.0)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup PHP 8.4
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+
+      - name: Determine release version
+        id: meta
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ inputs.tag }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          VERSION="${TAG#v}"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "Building release for ${TAG} (version ${VERSION})"
+
+      - name: PHP syntax check
+        run: |
+          fail=0
+          while IFS= read -r -d '' f; do
+            if ! out=$(php -l "$f" 2>&1); then
+              echo "$out"
+              fail=1
+            fi
+          done < <(find . -name '*.php' -not -path './.git/*' -not -path './upload/*' -not -path './tmp/*' -not -path '*/hook/*' -print0)
+          exit "$fail"
+
+      - name: Build clean release archives
+        run: |
+          VERSION="${{ steps.meta.outputs.version }}"
+          rm -rf dist stage
+          mkdir -p dist stage
+
+          # Whitelist only distributable source files (excludes conf.php, smtp.conf.php, upload/, log/, tmp/, .git/, .github/)
+          git archive --format=tar HEAD \
+            index.php index.inc.php model.inc.php favicon.ico \
+            LICENSE README.md README.zh-CN.md CHANGELOG.md \
+            admin conf/attach.conf.php conf/conf.default.php \
+            lang model plugin route tool view xiunophp \
+            | tar -x -C stage
+
+          # Verify forbidden files are absent
+          for bad in conf/conf.php conf/smtp.conf.php tool/resetpw.php plugin/xn_ipaccess/hook/user_creaet_get_post.php .github upload log tmp; do
+            if [ -e "stage/${bad}" ]; then
+              echo "ERROR: forbidden path present in release stage: ${bad}"
+              exit 1
+            fi
+          done
+
+          (cd stage && zip -r -9 "../dist/xiuno-bbs-${VERSION}.zip" .)
+          tar -czf "dist/xiuno-bbs-${VERSION}.tar.gz" -C stage .
+
+          if [ -f "tool/upgrade_${VERSION}.sql" ]; then
+            cp "tool/upgrade_${VERSION}.sql" "dist/upgrade_${VERSION}.sql"
+          fi
+
+          (cd dist && sha256sum * > SHA256SUMS.txt)
+          ls -lh dist/
+          cat dist/SHA256SUMS.txt
+
+      - name: Extract release notes from CHANGELOG.md
+        id: notes
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          python3 - "$TAG" <<'PY'
+          import re, sys
+          tag = sys.argv[1]
+          try:
+              text = open('CHANGELOG.md', 'r', encoding='utf-8').read()
+          except FileNotFoundError:
+              sys.exit(0)
+          m = re.search(rf'^## \[{re.escape(tag)}\].*?\n([\s\S]*?)(?=^## \[|\Z)', text, re.M)
+          if m:
+              open('release_notes.md', 'w', encoding='utf-8').write(m.group(1).strip() + '\n')
+          PY
+          if [ -s release_notes.md ]; then
+            echo "has_notes=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_notes=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+          else
+            if [ "${{ steps.notes.outputs.has_notes }}" = "true" ]; then
+              gh release create "$TAG" dist/* --title "$TAG" --notes-file release_notes.md
+            else
+              gh release create "$TAG" dist/* --title "$TAG" --generate-notes
+            fi
+          fi

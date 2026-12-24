@@ -1,29 +1,40 @@
-# Xiuno BBS
+# Xiuno BBS v4.1.0
 
 English | [中文](./README.zh-CN.md)
 
 Xiuno BBS is a lightweight, extensible PHP forum system.  
-This repository includes the core forum, admin panel, language packs, and plugin system.
+This repository is the **wenyinos** maintained **v4.1.0** release, including the forum core, admin panel, language packs, 22 bundled plugins, a light/dark WenYin theme, and unified SSO integration.
 
 ## Requirements
 
-- PHP 8.4+ (compatible with Xiuno 4 ecosystem)
-- MySQL / MariaDB
+- PHP 8.4+ (fully regression-tested on PHP 8.5)
+- MySQL 5.7+ / MariaDB
 - Nginx or Apache
 - Writable directories: `upload/`, `plugin/`, `tmp/`, `log/`, `conf/`
 
+## Highlights in v4.1.0
+
+- **WenYin Purple Theme with Light/Dark Mode**: Inspired by `wenyinos.com`, sharing `localStorage['wenyin-theme']` with the main site and auth center, with flash-free loading, compact header stats chips, and full dark-mode support for all 22 plugins.
+- **Comprehensive Security Hardening**: Attachment delete authorization, CLI guards on `tool/` scripts, HMAC-SHA256 `bbs_token` with server-side `token_ver` revocation, same-origin CSRF checks, `DOMDocument` whitelist sanitization for `sitebrief`, `xn_sso` immutable `sso_uid` binding and admin demotion sync, and plugin-wide permission/XSS/deserialization fixes.
+- **PHP 8.4 / 8.5 Compatibility**: Zero lint errors across the codebase, updated deprecations and null guards, synced `xiunophp.min.php`.
+- **Automated Releases**: Pushing a `v*` tag triggers GitHub Actions to lint, build clean deployment archives (excluding configs/uploads/caches), attach upgrade SQL & checksums, and publish a GitHub Release.
+
+See [CHANGELOG.md](./CHANGELOG.md) for full details and upgrade instructions.
+
 ## Quick Start
 
-1. Upload project files to your web root.
+1. Download the latest `xiuno-bbs-<version>.zip` from [GitHub Releases](https://github.com/wenyinos/xiuno-bbs/releases) and extract it to your web root.
 2. Visit `/install/` and complete the installer.
 3. Delete the `install/` directory after installation.
-4. Configure production permissions for writable directories only.
+4. Configure write permissions for runtime directories only (`upload/`, `plugin/`, `tmp/`, `log/`, `conf/`).
 
-## Recent Updates
+## Upgrading from 4.0.x to 4.1.0
 
-- Upgraded compatibility target to PHP 8.4+ (by `wenyinos`).
-- Security hardening: the site brief field is now rendered through an HTML whitelist (blocking script injection), and all admin panel POST requests are validated for same-origin Origin/Referer (CSRF protection).
-- Repository: <https://github.com/wenyinos/xiuno-bbs>
+1. Back up your database and run the idempotent migration script [tool/upgrade_4.1.0.sql](./tool/upgrade_4.1.0.sql) (replace `bbs_` if using a custom table prefix).
+2. Extract the clean release archive over your site directory (`conf/conf.php`, `conf/smtp.conf.php`, and `upload/` are excluded from the archive).
+3. Remove 2 deprecated files: `tool/resetpw.php` and `plugin/xn_ipaccess/hook/user_creaet_get_post.php`.
+4. Clear `tmp/*.php` and `tmp/*.htm`, reload PHP-FPM, and update `version` / `static_version` in `conf/conf.php` to `'4.1.0'` / `'?4.1.0'`.
+5. Apply the Nginx security block rules below and reload Nginx.
 
 ## Unified Authentication (wenyinos SSO)
 
@@ -32,15 +43,18 @@ This build integrates with the **WenYin Open Source Community unified authentica
 - Connector: [`plugin/xn_sso/`](./plugin/xn_sso/) — configuration and the **on/off switch** are documented in its [README](./plugin/xn_sso/README.md); disabling it restores the native forum authentication instantly.
 - All integration code is implemented as plugin hooks — no core files are modified.
 
-## Nginx Rewrite Rule (Pseudo-static)
+## Nginx Rewrite & Security Rules
 
-Add the following rule to your Nginx site config:
+Add the following rules to your Nginx site config (place the deny rules before `location ~ \.php$`):
 
 ```nginx
+# Block sensitive directories and direct PHP execution inside upload/plugin
+location ~* ^/(conf|tmp|log|tool|xiunophp|model|route|admin/route)/ { return 404; }
+location ~* ^/(upload|plugin)/.*\.php$ { return 404; }
+
+# Pseudo-static rewrite
 location ~* \.(htm)$ {
-
     rewrite "^(.*)/(.+?).htm(.*?)$" $1/index.php?$2.htm$3 last;
-
 }
 ```
 
@@ -51,13 +65,13 @@ location ~* \.(htm)$ {
 - `route/`: front-end route handlers
 - `admin/`: admin panel routes and templates
 - `plugin/`: plugin modules and hook points
-- `view/`: templates, CSS, JS assets
+- `view/`: templates, CSS (including `wenyin-theme.css`), JS (including `wenyin-theme.js`) assets
 - `conf/`: runtime configuration
+- `tool/`: CLI maintenance and upgrade scripts (including `upgrade_4.1.0.sql`)
 
 ## Security Notes
 
-- Do not commit `conf/conf.php` or credential files.
-- Keep logs/uploads out of version control backups when possible.
-- Restrict write permission to runtime directories only.
-- The site brief (`sitebrief`) allows limited HTML (`<br> <b> <strong> <i> <em> <u> <p> <a> <span>`); scripts, iframes, event-handler attributes and `javascript:` URLs are stripped both on save and on output.
-- Admin panel POST requests are rejected unless Origin/Referer (when present) matches the site host.
+- Never commit `conf/conf.php`, `conf/smtp.conf.php`, or credential files.
+- Restrict write permission to runtime directories only and block direct access to sensitive paths in Nginx.
+- The site brief (`sitebrief`) is sanitized via a `DOMDocument` whitelist on save and output.
+- Admin and front-end POST write operations enforce same-origin Origin/Referer validation.
