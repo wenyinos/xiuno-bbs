@@ -116,26 +116,113 @@ function message($code, $message, $extra = array()) {
 // 上锁
 function xn_lock_start($lockname = '', $life = 10) {
 	global $conf, $time;
+	$lockname = preg_replace('/[^a-zA-Z0-9_-]/', '', $lockname);
 	$lockfile = $conf['tmp_path'].'lock_'.$lockname.'.lock';
-	if(is_file($lockfile)) {
-		// 大于 $life 秒，删除锁
-		if($time - filemtime($lockfile) > $life) {
+	$fp = @fopen($lockfile, 'x');
+	if($fp === FALSE && is_file($lockfile)) {
+		// 大于 $life 秒，删除过期锁后重试一次
+		if($time - @filemtime($lockfile) > $life) {
 			xn_unlink($lockfile);
-		} else {
-			// 锁存在，上锁失败。
-			return FALSE;
+			$fp = @fopen($lockfile, 'x');
 		}
 	}
-	
-	$r = file_put_contents($lockfile, $time, LOCK_EX);
-	return $r;
+	if($fp === FALSE) return FALSE;
+	fwrite($fp, (string)$time);
+	fclose($fp);
+	return TRUE;
 }
 
 // 删除锁
 function xn_lock_end($lockname = '') {
 	global $conf, $time;
+	$lockname = preg_replace('/[^a-zA-Z0-9_-]/', '', $lockname);
 	$lockfile = $conf['tmp_path'].'lock_'.$lockname.'.lock';
 	xn_unlink($lockfile);
+}
+
+// 站点简介/版块公告等富文本白名单净化
+function xn_sitebrief_safe($html) {
+	if($html === '' || $html === NULL) return '';
+	$html = (string)$html;
+	$allowed_tags = array('br', 'b', 'strong', 'i', 'em', 'u', 'p', 'a', 'span');
+	$drop_tags = array('script', 'style', 'iframe', 'object', 'embed', 'svg', 'math');
+
+	$prev_errors = libxml_use_internal_errors(true);
+	$dom = new DOMDocument('1.0', 'UTF-8');
+	$wrapped = '<!DOCTYPE html><html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8"></head><body><div id="__xn_safe_root__">'.$html.'</div></body></html>';
+	$dom->loadHTML($wrapped, LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD);
+	libxml_clear_errors();
+	libxml_use_internal_errors($prev_errors);
+
+	$root = $dom->getElementById('__xn_safe_root__');
+	if(!$root) {
+		return htmlspecialchars(strip_tags($html), ENT_QUOTES, 'UTF-8');
+	}
+
+	// 收集所有子孙元素节点，倒序处理避免 live NodeList 偏移
+	$elements = array();
+	$nodelist = $root->getElementsByTagName('*');
+	foreach($nodelist as $el) {
+		$elements[] = $el;
+	}
+	for($i = count($elements) - 1; $i >= 0; $i--) {
+		$el = $elements[$i];
+		$parent = $el->parentNode;
+		if(!$parent) continue;
+		$tag = strtolower($el->nodeName);
+
+		if(in_array($tag, $drop_tags, true)) {
+			$parent->removeChild($el);
+			continue;
+		}
+		if(!in_array($tag, $allowed_tags, true)) {
+			while($el->firstChild) {
+				$parent->insertBefore($el->firstChild, $el);
+			}
+			$parent->removeChild($el);
+			continue;
+		}
+
+		// 移除所有属性，仅 <a> 允许白名单 href 与 target
+		$href = NULL;
+		$target = NULL;
+		if($tag === 'a') {
+			if($el->hasAttribute('href')) {
+				$raw_href = $el->getAttribute('href');
+				$decoded = html_entity_decode($raw_href, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+				$cleaned = preg_replace('/[\x00-\x20\x7f]+/', '', $decoded);
+				if($cleaned !== '' && preg_match('~^(https?://|/|#|\./|\.\./)~i', $cleaned)) {
+					$href = $raw_href;
+				}
+			}
+			if($el->hasAttribute('target')) {
+				$raw_target = strtolower(trim($el->getAttribute('target')));
+				if($raw_target === '_blank' || $raw_target === '_self') {
+					$target = $raw_target;
+				}
+			}
+		}
+
+		while($el->attributes && $el->attributes->length > 0) {
+			$el->removeAttributeNode($el->attributes->item(0));
+		}
+
+		if($tag === 'a') {
+			if($href !== NULL) $el->setAttribute('href', $href);
+			if($target !== NULL) {
+				$el->setAttribute('target', $target);
+				if($target === '_blank') {
+					$el->setAttribute('rel', 'noopener noreferrer');
+				}
+			}
+		}
+	}
+
+	$out = '';
+	foreach($root->childNodes as $child) {
+		$out .= $dom->saveHTML($child);
+	}
+	return $out;
 }
 
 // hook model_misc_end.php

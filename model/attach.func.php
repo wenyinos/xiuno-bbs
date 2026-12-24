@@ -67,8 +67,13 @@ function attach_delete($aid) {
 	// hook model_attach_delete_start.php
 	global $conf;
 	$attach = attach_read($aid);
+	if(empty($attach)) return FALSE;
+	$base_dir = realpath($conf['upload_path'].'attach');
 	$path = $conf['upload_path'].'attach/'.$attach['filename'];
-	file_exists($path) AND unlink($path);
+	$real = realpath($path);
+	if($base_dir !== FALSE && $real !== FALSE && strpos($real, $base_dir.DIRECTORY_SEPARATOR) === 0 && is_file($real)) {
+		unlink($real);
+	}
 	
 	$r = attach__delete($aid);
 	// hook model_attach_delete_end.php
@@ -79,9 +84,14 @@ function attach_delete_by_pid($pid) {
 	global $conf;
 	list($attachlist, $imagelist, $filelist) = attach_find_by_pid($pid);
 	// hook model_attach_delete_by_pid_start.php
+	$base_dir = realpath($conf['upload_path'].'attach');
 	foreach($attachlist as $attach) {
+		if(empty($attach)) continue;
 		$path = $conf['upload_path'].'attach/'.$attach['filename'];
-		file_exists($path) AND unlink($path);
+		$real = realpath($path);
+		if($base_dir !== FALSE && $real !== FALSE && strpos($real, $base_dir.DIRECTORY_SEPARATOR) === 0 && is_file($real)) {
+			unlink($real);
+		}
 		attach__delete($attach['aid']);
 	}
 	// hook model_attach_delete_by_pid_end.php
@@ -91,10 +101,15 @@ function attach_delete_by_pid($pid) {
 function attach_delete_by_uid($uid) {
 	global $conf;
 	// hook model_attach_delete_by_uid_start.php
+	$base_dir = realpath($conf['upload_path'].'attach');
 	$attachlist = db_find('attach', array('uid'=>$uid), array(), 1, 9000);
 	foreach ($attachlist as $attach) {
+		if(empty($attach)) continue;
 		$path = $conf['upload_path'].'attach/'.$attach['filename'];
-		file_exists($path) AND unlink($path);
+		$real = realpath($path);
+		if($base_dir !== FALSE && $real !== FALSE && strpos($real, $base_dir.DIRECTORY_SEPARATOR) === 0 && is_file($real)) {
+			unlink($real);
+		}
 		attach__delete($attach['aid']);
 	}
 	// hook model_attach_delete_by_uid_end.php
@@ -136,7 +151,6 @@ function attach_format(&$attach) {
 
 function attach_count($cond = array()) {
 	// hook model_attach_count_start.php
-	$cond = db_cond_to_sqladd($cond);
 	$n = db_count('attach', $cond);
 	// hook model_attach_count_end.php
 	return $n;
@@ -194,7 +208,14 @@ function attach_assoc_post($pid) {
 	
 	$tmp_files = $sess_tmp_files;
 	if($tmp_files) {
+		$tmp_base_dir = realpath($conf['upload_path'].'tmp');
 		foreach($tmp_files as $file) {
+			if(empty($file['path'])) continue;
+			$src_real = realpath($file['path']);
+			if($tmp_base_dir === FALSE || $src_real === FALSE || strpos($src_real, $tmp_base_dir.DIRECTORY_SEPARATOR) !== 0 || !is_file($src_real)) {
+				xn_log("attach_assoc_post invalid tmp path: $file[path], pid:$pid, tid:$tid", 'php_error');
+				continue;
+			}
 			
 			// 将文件移动到 upload/attach 目录
 			$filename = file_name($file['url']);
@@ -202,14 +223,14 @@ function attach_assoc_post($pid) {
 			$day = date($attach_dir_save_rule, $time);
 			$path = $conf['upload_path'].'attach/'.$day;
 			$url = $conf['upload_url'].'attach/'.$day;
-			!is_dir($path) AND mkdir($path, 0777, TRUE);
+			!is_dir($path) AND mkdir($path, 0755, TRUE);
 			
 			$destfile = $path.'/'.$filename;
 			$desturl = $url.'/'.$filename;
-			$r = xn_copy($file['path'], $destfile);
-			!$r AND xn_log("xn_copy($file[path]), $destfile) failed, pid:$pid, tid:$tid", 'php_error');
-			if(is_file($destfile) && filesize($destfile) == filesize($file['path'])) {
-				@unlink($file['path']);
+			$r = xn_copy($src_real, $destfile);
+			!$r AND xn_log("xn_copy($src_real, $destfile) failed, pid:$pid, tid:$tid", 'php_error');
+			if(is_file($destfile) && filesize($destfile) == filesize($src_real)) {
+				@unlink($src_real);
 			}
 			$arr = array(
 				'tid'=>$tid,

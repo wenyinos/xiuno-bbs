@@ -43,7 +43,7 @@ function sess_read($sid) {
 	}
 	if($arr['bigdata'] == 1) {
 		$arr2 = db_find_one('session_data', array('sid'=>$sid));
-		$arr['data'] = $arr2['data'];
+		$arr['data'] = !empty($arr2) && isset($arr2['data']) ? $arr2['data'] : '';
 	}
 	$g_session = $arr;
 	// 在 php 5.6.29 版本，需要返回 session_decode()
@@ -63,10 +63,10 @@ function sess_new($sid) {
 	if($cookie_test) {
 		$cookie_test_decode = xn_decrypt($cookie_test, $conf['auth_key']);
 		$g_session_invalid = ($cookie_test_decode != md5($agent.$longip));
-		setcookie('cookie_test', '', $time - 86400, '');
+		setcookie('cookie_test', '', array('expires' => $time - 86400, 'path' => $conf['cookie_path'], 'httponly' => true, 'samesite' => 'Lax', 'secure' => user_is_https()));
 	} else {
 		$cookie_test = xn_encrypt(md5($agent.$longip), $conf['auth_key']);
-		setcookie('cookie_test', $cookie_test, $time + 86400, '');
+		setcookie('cookie_test', $cookie_test, array('expires' => $time + 86400, 'path' => $conf['cookie_path'], 'httponly' => true, 'samesite' => 'Lax', 'secure' => user_is_https()));
 		$g_session_invalid = FALSE;
 		return;
 	}
@@ -137,7 +137,7 @@ function sess_write($sid, $data) {
 	);
 	
 	// 开启 session 延迟更新，减轻压力，会导致不重要的数据(useragent,url)显示有些延迟，单位为秒。
-	$session_delay_update_on = !empty($conf['session_delay_update']) && $time - $g_session['last_date'] < $conf['session_delay_update'];
+	$session_delay_update_on = !empty($conf['session_delay_update']) && !empty($g_session) && isset($g_session['last_date']) && ($time - $g_session['last_date'] < $conf['session_delay_update']);
 	if($session_delay_update_on) {
 		unset($arr['fid']);
 		unset($arr['url']);
@@ -146,7 +146,7 @@ function sess_write($sid, $data) {
 	
 	// 判断数据是否超长
 	$len = strlen($data);
-	if($len > 255 && $g_session['bigdata'] == 0) {
+	if($len > 255 && (empty($g_session) || empty($g_session['bigdata']))) {
 		db_insert('session_data', array('sid'=>$sid));
 	}
 	if($len <= 255) {
@@ -191,7 +191,7 @@ function sess_start() {
 	ini_set('session.use_cookies', 'On');
 	ini_set('session.use_only_cookies', 'On');
 	ini_set('session.cookie_domain', '');
-	ini_set('session.cookie_path', '');	// 为空则表示当前目录和子目录
+	ini_set('session.cookie_path', $conf['cookie_path']);	// 与配置 cookie_path 对齐
 		// 注：此处不依赖其他文件函数（session 启动时机较早），HTTPS 按请求内联判定
 	$sess_https = (isset($_SERVER['HTTPS']) and strtolower($_SERVER['HTTPS']) !== 'off')
 		or (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) and strtolower($_SERVER['HTTP_X_FORWARDED_PROTO']) === 'https');
@@ -223,6 +223,12 @@ function sess_start() {
 	return $sid;
 }
 
+function sess_regenerate_id() {
+	if(session_status() === PHP_SESSION_ACTIVE) {
+		session_regenerate_id(true);
+	}
+}
+
 function online_count() {
 	return db_count('session');
 }
@@ -235,12 +241,17 @@ function online_list_cache() {
 	$onlinelist = cache_get('online_list');
 	if($onlinelist === NULL) {
 		$onlinelist = db_find('session', array('uid'=>array('>'=>0)), array('last_date'=>-1), 1, 500);
-		foreach($onlinelist as &$online) {
-			$user = user_read_cache($online['uid']);
-			$online['username'] = $user['username'];
-			$online['gid'] = $user['gid'];
-			$online['ip_fmt'] = long2ip($online['ip']);
-			$online['last_date_fmt'] = date('Y-n-j H:i', $online['last_date']);
+		if(!empty($onlinelist)) {
+			$uids = arrlist_values($onlinelist, 'uid');
+			$userlist = user_find_by_uids(implode(',', array_unique($uids)));
+			foreach($onlinelist as &$online) {
+				$user = isset($userlist[$online['uid']]) && !empty($userlist[$online['uid']]) ? $userlist[$online['uid']] : array();
+				$online['username'] = isset($user['username']) ? $user['username'] : '';
+				$online['gid'] = isset($user['gid']) ? $user['gid'] : 0;
+				$online['ip_fmt'] = long2ip($online['ip']);
+				$online['last_date_fmt'] = date('Y-n-j H:i', $online['last_date']);
+			}
+			unset($online);
 		}
 		cache_set('online_list', $onlinelist, 300);
 	}

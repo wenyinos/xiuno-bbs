@@ -170,12 +170,19 @@ function post_delete($pid) {
 // 此处有可能会超时
 function post_delete_by_tid($tid) {
 	// hook model_post_delete_by_tid_start.php
-	$postlist = post_find_by_tid($tid);
-	foreach($postlist as $post) {
-		post_delete($post['pid']);
+	$n = 0;
+	while($postlist = post_find_by_tid($tid, 1, 50)) {
+		$deleted = 0;
+		foreach($postlist as $post) {
+			if(post_delete($post['pid']) !== FALSE) {
+				$n++;
+				$deleted++;
+			}
+		}
+		if($deleted === 0) break;
 	}
 	// hook model_post_delete_by_tid_end.php
-	return count($postlist);
+	return $n;
 }
 
 // 此处有可能会超时，并且导致统计不准确，需要重建统计数
@@ -223,7 +230,7 @@ function post_find_by_tid($tid, $page = 1, $pagesize = 50) {
 function user_post_message_format(&$s) {
 	if(xn_strlen($s) < 100) return;
 	$s = preg_replace('#<blockquote\s+class="blockquote">.*?</blockquote>#is', '', $s);
-	$s = str_ireplace(array('<br>', '<br />', '<br/>', '</p>', '</tr>', '</div>', '</li>', '</dd>'. '</dt>'), "\r\n", $s);
+	$s = str_ireplace(array('<br>', '<br />', '<br/>', '</p>', '</tr>', '</div>', '</li>', '</dd>', '</dt>'), "\r\n", $s);
 	$s = str_ireplace(array('&nbsp;'), " ", $s);
 	$s = strip_tags($s);
 	$s = preg_replace('#[\r\n]+#', "\n", $s);
@@ -279,7 +286,20 @@ function post_find_by_pids($pids, $order = array('pid'=>-1)) {
 
 function post_highlight_keyword($str, $k) {
 	// hook model_post_highlight_keyword_start.php
-	$r = str_ireplace($k, '<span class="red">'.$k.'</span>', $str);
+	$k_safe = htmlspecialchars($k, ENT_QUOTES, 'UTF-8');
+	if($k_safe === '') return $str;
+	$parts = preg_split('/(<[^>]*>)/', $str, -1, PREG_SPLIT_DELIM_CAPTURE);
+	if(is_array($parts)) {
+		foreach($parts as $i=>&$part) {
+			if($i % 2 === 0 && $part !== '') {
+				$part = str_ireplace($k_safe, '<span class="red">'.$k_safe.'</span>', $part);
+			}
+		}
+		unset($part);
+		$r = implode('', $parts);
+	} else {
+		$r = str_ireplace($k_safe, '<span class="red">'.$k_safe.'</span>', $str);
+	}
 	// hook model_post_highlight_keyword_end.php
 	return $r;
 }
@@ -294,10 +314,13 @@ function post_file_list_html($filelist, $include_delete = FALSE) {
 	$s .= '<legend>上传的附件：</legend>'."\r\n";
 	$s .= '<ul class="attachlist">'."\r\n";
 	foreach ($filelist as &$attach) {
-		$s .= '<li aid="'.$attach['aid'].'">'."\r\n";
-		$s .= '		<a href="'.url("attach-download-$attach[aid]").'" target="_blank">'."\r\n";
-		$s .= '			<i class="icon filetype '.$attach['filetype'].'"></i>'."\r\n";
-		$s .= '			'.$attach['orgfilename']."\r\n";
+		$aid = intval($attach['aid']);
+		$filetype = htmlspecialchars($attach['filetype'], ENT_QUOTES, 'UTF-8');
+		$orgfilename = htmlspecialchars($attach['orgfilename'], ENT_QUOTES, 'UTF-8');
+		$s .= '<li aid="'.$aid.'">'."\r\n";
+		$s .= '		<a href="'.url("attach-download-$aid").'" target="_blank">'."\r\n";
+		$s .= '			<i class="icon filetype '.$filetype.'"></i>'."\r\n";
+		$s .= '			'.$orgfilename."\r\n";
 		$s .= '		</a>'."\r\n";
 		// hook model_post_file_list_html_delete_before.php
 		$include_delete AND $s .= '		<a href="javascript:void(0)" class="delete ml-3"><i class="icon-remove"></i> '.lang('delete').'</a>'."\r\n";
@@ -391,10 +414,12 @@ function post_quote($quotepid) {
 	$s = post_brief($s, 100);
 	$userhref = url("user-$uid");
 	$user = user_read_cache($uid);
+	$avatar_url = htmlspecialchars($user['avatar_url'], ENT_QUOTES, 'UTF-8');
+	$username = htmlspecialchars($user['username'], ENT_QUOTES, 'UTF-8');
 	$r = '<blockquote class="blockquote">
 		<a href="'.$userhref.'" class="text-small text-muted user">
-			<img class="avatar-1" src="'.$user['avatar_url'].'">
-			'.$user['username'].'
+			<img class="avatar-1" src="'.$avatar_url.'">
+			'.$username.'
 		</a>
 		'.$s.'
 		</blockquote>';
@@ -410,8 +435,16 @@ function post_list_access_filter(&$postlist, $gid) {
 	
 	// hook model_post_list_access_filter_start.php
 	
+	$tids = arrlist_values($postlist, 'tid');
+	$tids = array_unique($tids);
+	$threadlist = thread_find_by_tids($tids);
 	foreach($postlist as $pid=>$post) {
-		$thread = thread__read($post['tid']);
+		$tid = $post['tid'];
+		if(empty($threadlist[$tid])) {
+			unset($postlist[$pid]);
+			continue;
+		}
+		$thread = $threadlist[$tid];
 		$fid = $thread['fid'];
 		if(empty($forumlist[$fid]['accesson'])) continue;
 		if($thread['top'] > 0) continue;

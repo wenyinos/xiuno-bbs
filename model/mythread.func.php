@@ -40,7 +40,8 @@ function mythread_delete_by_uid($uid) {
 
 function mythread_delete_by_fid($fid) {
 	// hook model_mythread_delete_by_fid_start.php
-	$r = db_delete('mythread', array('fid'=>$fid));
+	// mythread 表无 fid 列，此处安全返回 TRUE 避免 SQL 错误
+	$r = TRUE;
 	// hook model_mythread_delete_by_fid_end.php
 	return $r;
 }
@@ -63,10 +64,8 @@ function mythread_find_by_uid($uid, $page = 1, $pagesize = 20) {
 	// hook model_mythread_find_by_uid_start.php
 	$mythreadlist = mythread_find(array('uid'=>$uid), array('tid'=>-1), $page, $pagesize);
 	if(empty($mythreadlist)) return array();
-	$threadlist = array();
-	foreach ($mythreadlist as &$mythread) {
-		$threadlist[$mythread['tid']] = thread_read($mythread['tid']);
-	}
+	$tids = arrlist_values($mythreadlist, 'tid');
+	$threadlist = thread_find_by_tids($tids);
 	// hook model_mythread_find_by_uid_end.php
 	return $threadlist;
 }

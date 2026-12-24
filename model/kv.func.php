@@ -38,6 +38,7 @@ function kv_cache_get($k) {
 	$r = cache_get($k);
 	if($r === NULL) {
 		$r = kv_get($k);
+		if($r !== NULL) cache_set($k, $r);
 	}
 	return $r;
 }
@@ -58,21 +59,21 @@ function kv_cache_delete($k) {
 $g_setting = FALSE;
 function setting_get($k) {
 	global $g_setting;
-	$g_setting === FALSE AND $g_setting = kv_cache_get('setting', $g_setting);
+	$g_setting === FALSE AND $g_setting = kv_cache_get('setting');
 	empty($g_setting) AND $g_setting = array();
 	return array_value($g_setting, $k, NULL);
 }
 // 全站的设置，全局变量 $g_setting = array();
 function setting_set($k, $v) {
 	global $g_setting;
-	$g_setting === FALSE AND $g_setting = kv_cache_get('setting', $g_setting);
+	$g_setting === FALSE AND $g_setting = kv_cache_get('setting');
 	empty($g_setting) AND $g_setting = array();
 	$g_setting[$k] = $v;
 	return kv_cache_set('setting', $g_setting);
 }
 function setting_delete($k) {
 	global $g_setting;
-	$g_setting === FALSE AND $g_setting = kv_cache_get('setting', $g_setting);
+	$g_setting === FALSE AND $g_setting = kv_cache_get('setting');
 	empty($g_setting) AND $g_setting = array();
 	if(isset($g_setting[$k])) unset($g_setting[$k]);
 	kv_cache_set('setting', $g_setting);

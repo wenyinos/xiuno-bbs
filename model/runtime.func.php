@@ -2,6 +2,8 @@
 
 // hook model_runtime_start.php
 
+$g_runtime_dirty = FALSE;
+
 function runtime_init() {
 	// hook model_runtime_init_start.php
 	global $conf;
@@ -35,7 +37,7 @@ function runtime_get($k) {
 
 function runtime_set($k, $v) {
 	// hook model_runtime_set_start.php
-	global $conf, $runtime;
+	global $conf, $runtime, $g_runtime_dirty;
 	$op = substr($k, -1);
 	if($op == '+' || $op == '-') {
 		$k = substr($k, 0, -1);
@@ -44,14 +46,16 @@ function runtime_set($k, $v) {
 	}
 	
 	$runtime[$k] = $v;
+	$g_runtime_dirty = TRUE;
 	return TRUE;
 	// hook model_runtime_set_end.php
 }
 
 function runtime_delete($k) {
 	// hook model_runtime_delete_start.php
-	global $conf, $runtime;
+	global $conf, $runtime, $g_runtime_dirty;
 	unset($runtime[$k]);
+	$g_runtime_dirty = TRUE;
 	runtime_save();
 	return TRUE;
 	// hook model_runtime_delete_end.php
@@ -59,11 +63,13 @@ function runtime_delete($k) {
 
 function runtime_save() {
 	// hook model_runtime_save_start.php
-	global $runtime;
+	global $runtime, $g_runtime_dirty;
+	if(!$g_runtime_dirty) return;
 	
 	function_exists('chdir') AND chdir(APP_PATH);
 	
 	$r = cache_set('runtime', $runtime);
+	$g_runtime_dirty = FALSE;
 	
 	// hook model_runtime_save_end.php
 }

@@ -25,9 +25,10 @@ function queue_push($queueid, $v, $expiry = 0) {
 function queue_pop($queueid) {
 	$r = db_find_one('queue', array('queueid'=>$queueid));
 	if($r) {
-		queue_delete($queueid, $r['v']);
+		$affected = queue_delete($queueid, $r['v']);
+		return $affected > 0 ? $r['v'] : FALSE;
 	}
-	return $r ? $r['v'] : FALSE;
+	return FALSE;
 }
 
 // 删除某个值

@@ -133,6 +133,7 @@ function thread_update($tid, $arr) {
 		forum__update($arr['fid'], array('threads+'=>1));
 		forum__update($thread['fid'], array('threads-'=>1));
 		thread_top_update_by_tid($tid, $arr['fid']);
+		forum_list_cache_delete();
 	}
 	
 	if(!$arr) return TRUE;
@@ -146,10 +147,13 @@ function thread_update($tid, $arr) {
 // views + 1
 function thread_inc_views($tid, $n = 1) {
 	// hook model_thread_inc_views_start.php
-	global $conf;
+	global $conf, $db;
 	if(!$conf['update_views_on']) return TRUE;
+	$tid = intval($tid);
+	$n = intval($n);
+	if(!$tid || !$n) return TRUE;
 	$sqladd = strpos($conf['db']['type'], 'mysql') === FALSE ? '' : ' LOW_PRIORITY';
-	$r = db_exec("UPDATE$sqladd `bbs_thread` SET views=views+$n WHERE tid='$tid'");
+	$r = db_exec("UPDATE$sqladd `{$db->tablepre}thread` SET views=views+$n WHERE tid='$tid'");
 	// hook model_thread_inc_views_end.php
 	return $r;
 }
@@ -188,6 +192,9 @@ function thread_delete($tid) {
 	// 删除我的主题
 	$uid AND mythread_delete($uid, $tid);
 	
+	// 同步删除置顶记录
+	function_exists('thread_top_delete') AND thread_top_delete($tid);
+	
 	// 清除相关缓存
 	forum_list_cache_delete();
 	
@@ -196,7 +203,7 @@ function thread_delete($tid) {
 	
 	// 更新统计
 	forum__update($fid, array('threads-'=>1));
-	user__update($uid, array('threads-'=>1));
+	$uid > 0 AND user__update($uid, array('threads-'=>1));
 	
 	// 全站统计
 	runtime_set('threads-', 1);
@@ -218,7 +225,7 @@ function thread_find($cond = array(), $orderby = array(), $page = 1, $pagesize =
 // 按照: 发帖时间/最后回复时间 倒序，不包含置顶帖
 function thread__find_by_fid($fid, $page = 1, $pagesize = 20, $order = 'lastpid') {
 	global $conf, $forumlist, $runtime;
-	$forum = $fid ? $forumlist[$fid] : array();
+	$forum = ($fid && isset($forumlist[$fid])) ? $forumlist[$fid] : array();
 	$threads = empty($forum) ? $runtime['threads'] : $forum['threads'];
 	
 	// hook model__thread_find_by_fid_start.php
@@ -376,6 +383,7 @@ function thread_safe_info($thread) {
 
 function thread_get_level($n, $levelarr) {
 	// hook model_thread_get_level_start.php
+	$k = 0;
 	foreach($levelarr as $k=>$level) {
 		if($n <= $level) return $k;
 	}

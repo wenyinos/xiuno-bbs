@@ -8,8 +8,9 @@ $g_static_users = array(); // 变量缓存
 
 // 当前请求是否 HTTPS（cookie Secure 标志用）
 function user_is_https() {
-	return (isset($_SERVER['HTTPS']) and strtolower($_SERVER['HTTPS']) !== 'off')
-		or (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) and strtolower($_SERVER['HTTP_X_FORWARDED_PROTO']) === 'https');
+	global $conf;
+	return (isset($_SERVER['HTTPS']) && strtolower($_SERVER['HTTPS']) !== 'off')
+		|| (!empty($conf['cdn_on']) && isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && strtolower($_SERVER['HTTP_X_FORWARDED_PROTO']) === 'https');
 }
 
 // ------------> 最原生的 CURD，无关联其他数据。
@@ -74,6 +75,7 @@ function user_read($uid) {
 	$uid = intval($uid);
 	// hook model_user_read_start.php
 	$user = user__read($uid);
+	if(empty($user)) return array();
 	user_format($user);
 	$g_static_users[$uid] = $user;
 	// hook model_user_read_end.php
@@ -95,21 +97,31 @@ function user_read_cache($uid) {
 		$r = cache_get("user-$uid");
 		if($r === NULL) {
 			$r = user_read($uid);
-			cache_set("user-$uid", $r);
+			if(!empty($r)) cache_set("user-$uid", $r);
 		}
 	} else {
 		$r = user_read($uid);
 	}
 	
-	$g_static_users[$uid] = $r ? $r : user_guest();
+	if(empty($r)) return FALSE;
+	$g_static_users[$uid] = $r;
 	
 	// hook model_user_read_cache_end.php
 	return $g_static_users[$uid];
 }
 
+function user_read_cache_delete($uid) {
+	global $conf, $g_static_users;
+	$uid = intval($uid);
+	$conf['cache']['type'] != 'mysql' AND cache_delete("user-$uid");
+	if(isset($g_static_users[$uid])) unset($g_static_users[$uid]);
+}
+
 function user_delete($uid) {
 	global $conf, $g_static_users;
 	// hook model_user_delete_start.php
+	$user = user__read($uid);
+	if(empty($user)) return FALSE;
 	
 	// 清理主题帖
 	$threadlist = mythread_find_by_uid($uid, 1, 1000);
@@ -233,7 +245,7 @@ function user_guest() {
 function user_update_group($uid) {
 	global $conf, $grouplist;
 	$user = user_read_cache($uid);
-	if($user['gid'] < 100) return FALSE;
+	if(empty($user) || $user['gid'] < 100) return FALSE;
 	
 	// hook model_user_update_group_start.php
 	
@@ -242,7 +254,7 @@ function user_update_group($uid) {
 		if($group['gid'] < 100) continue;
 		$n = $user['posts'] + $user['threads']; // 根据发帖数
 		// hook model_user_update_group_policy_start.php
-		if($n > $group['creditsfrom'] && $n < $group['creditsto']) {
+		if($n >= $group['creditsfrom'] && $n <= $group['creditsto']) {
 			if($user['gid'] != $group['gid']) {
 				user_update($uid, array('gid'=>$group['gid']));
 				return TRUE;
@@ -297,13 +309,13 @@ function user_safe_info($user) {
 
 // 用户
 function user_token_get() {
-	global $time;
+	global $time, $conf;
 	$_uid = user_token_get_do();
 	
 	// hook model_user_token_get_start.php
 	
 	if(!$_uid) {
-		setcookie('bbs_token', '', array('expires' => $time - 86400, 'path' => '', 'httponly' => true, 'samesite' => 'Lax', 'secure' => user_is_https()));
+		setcookie('bbs_token', '', array('expires' => $time - 86400, 'path' => $conf['cookie_path'], 'httponly' => true, 'samesite' => 'Lax', 'secure' => user_is_https()));
 	}
 	
 	// hook model_user_token_get_end.php
@@ -320,17 +332,24 @@ function user_token_get_do() {
 	
 	if(empty($token)) return FALSE;
 	$tokenkey = md5(xn_key());
-	$s = xn_decrypt($token, $tokenkey);
-	if(empty($s)) return FALSE;
+	$s = xn_hmac_token_verify($token, $tokenkey);
+	if($s === FALSE || $s === '') return FALSE;
 	$arr = explode("\t", $s);
-	if(count($arr) != 3) return FALSE;
-	list($_ip, $_time, $_uid) = $arr;
-	//if($ip != $_ip) return FALSE;
-	//if($time - $_time > 86400) return FALSE;
+	if(count($arr) !== 3) return FALSE;
+	list($_uid, $_time, $_ver) = $arr;
+	$_uid = intval($_uid);
+	$_time = intval($_time);
+	$_ver = intval($_ver);
+	if($_uid <= 0 || $_time <= 0) return FALSE;
+	if($time - $_time > 30 * 86400 || $_time > $time + 300) return FALSE;
+	$u = user__read($_uid);
+	if(empty($u)) return FALSE;
+	$db_ver = isset($u['token_ver']) ? intval($u['token_ver']) : 0;
+	if($_ver !== $db_ver) return FALSE;
 	
 	// hook model_user_token_get_do_end.php
 	
-	return $_uid;	
+	return $_uid;
 }
 
 // 设置 token，防止 sid 过期后被删除
@@ -355,12 +374,22 @@ function user_token_gen($uid) {
 	
 	// hook model_user_token_gen_start.php
 	
+	$uid = intval($uid);
+	$u = user__read($uid);
+	$ver = isset($u['token_ver']) ? intval($u['token_ver']) : 0;
 	$tokenkey = md5(xn_key());
-	$token = xn_encrypt("$ip	$time	$uid", $tokenkey);
+	$token = xn_hmac_token_gen($uid."\t".$time."\t".$ver, $tokenkey);
 	
 	// hook model_user_token_gen_end.php
 	
 	return $token;
+}
+
+function user_token_bump_version($uid) {
+	$uid = intval($uid);
+	if(empty($uid)) return FALSE;
+	user_read_cache_delete($uid);
+	return db_update('user', array('uid'=>$uid), array('token_ver+'=>1));
 }
 
 

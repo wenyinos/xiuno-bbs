@@ -67,6 +67,7 @@ function table_day_rebuild() {
 	// hook model_table_day_rebuild_start.php
 	global $time;
 	$user = user__read(1);
+	if(empty($user)) return;
 	$crontime = $user['create_date'];
 	while($crontime < $time) {
 		table_day_cron($crontime);

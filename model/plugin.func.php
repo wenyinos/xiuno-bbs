@@ -8,14 +8,14 @@ $plugins = array(); // 跟官方插件合并
 // 官方插件列表
 $official_plugins = array();
 
-define('PLUGIN_OFFICIAL_URL', DEBUG == 3 ? 'http://plugin.x.com/' : 'http://plugin.xiuno.com/');
+define('PLUGIN_OFFICIAL_URL', DEBUG == 3 ? 'https://plugin.x.com/' : 'https://plugin.xiuno.com/');
 
 // todo: 对路径进行处理 include _include(APP_PATH.'view/htm/header.inc.htm');
 function _include($srcfile) {
 	global $conf;
 	// 合并插件，存入 tmp_path
 	$len = strlen(APP_PATH);
-	$tmpfile = $conf['tmp_path'].substr(str_replace('/', '_', $srcfile), $len);
+	$tmpfile = $conf['tmp_path'].substr(md5($srcfile), 0, 6).'_'.substr(str_replace('/', '_', $srcfile), $len);
 	if(!is_file($tmpfile)  || DEBUG > 1) {
 		// 开始编译
 		$s = plugin_compile_srcfile($srcfile);
@@ -29,12 +29,19 @@ function _include($srcfile) {
 }
 
 function _include_callback_1($m) {
-	$r = file_get_contents($m[1]);
+	$app_real = realpath(APP_PATH);
+	$file_real = realpath($m[1]);
+	if($app_real === FALSE || $file_real === FALSE || strpos($file_real, rtrim($app_real, DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR) !== 0) {
+		return '';
+	}
+	$r = file_get_contents($file_real);
 	preg_match_all('#<slot\sname="(.*?)">(.*?)</slot>#is', $m[2], $m2);
 	if(!empty($m2[1])) {
 		$kv = array_combine($m2[1], $m2[2]);
 		foreach($kv as $slot=>$content) {
-			$r = preg_replace('#<slot\sname="'.$slot.'"\s*/>#is', $content, $r);
+			$slot_pattern = preg_quote($slot, '#');
+			$content_esc = str_replace(array('\\', '$'), array('\\\\', '\\$'), $content);
+			$r = preg_replace('#<slot\sname="'.$slot_pattern.'"\s*/>#is', $content_esc, $r);
 		}
 	}
 	return $r;
@@ -100,8 +107,9 @@ function plugin_init() {
 */
 function plugin_dependencies($dir) {
 	global $plugin_srcfiles, $plugin_paths, $plugins;
+	if(empty($plugins[$dir])) return array();
 	$plugin = $plugins[$dir];
-	$dependencies = $plugin['dependencies'];
+	$dependencies = !empty($plugin['dependencies']) && is_array($plugin['dependencies']) ? $plugin['dependencies'] : array();
 	
 	// 检查插件依赖关系
 	$arr = array();
@@ -434,6 +442,7 @@ function plugin_official_read($dir) {
 // 安装，卸载，禁用，更新
 function plugin_read_by_dir($dir, $local_first = TRUE) {
 	global $plugins;
+	if(!is_word($dir)) return array();
 
 	$local = array_value($plugins, $dir, array());
 	$official = plugin_official_read($dir);

@@ -45,7 +45,15 @@ function smtp_save() {
 	// hook model_smtp_save_start.php
 	global $smtplist;
 	// hook model_smtp_save_end.php
-	file_put_contents(APP_PATH.'conf/smtp.conf.php', "<?php\r\nreturn ".var_export($smtplist,true).";\r\n?>");
+	$conffile = APP_PATH.'conf/smtp.conf.php';
+	$tmpfile = $conffile.'.tmp.'.getmypid().'.'.mt_rand(1000, 9999);
+	$content = "<?php\r\nreturn ".var_export($smtplist, true).";\r\n?>";
+	if(file_put_contents($tmpfile, $content, LOCK_EX) !== FALSE) {
+		@chmod($tmpfile, 0600);
+		if(!@rename($tmpfile, $conffile)) {
+			@unlink($tmpfile);
+		}
+	}
 }
 
 function smtp_init($confile) {
@@ -59,6 +67,7 @@ function smtp_init($confile) {
 	));
 	if(!is_file($confile)) {
 		touch($confile);
+		@chmod($confile, 0600);
 		return $list;
 	} else {
 		$arr = include $confile;
