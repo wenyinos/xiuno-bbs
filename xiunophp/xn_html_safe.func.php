@@ -123,6 +123,8 @@ class XML_HTMLSax3_ClosingTagState {
 * @access protected
 */
 class XML_HTMLSax3_OpeningTagState {
+    public $attrs = array();
+
     /**
     * Handles attributes
     * @param string attribute name
@@ -626,7 +628,7 @@ class XML_HTMLSax3_StateParser {
     * @var XML_HTMLSax3
     * @access private
     */
-    var $htmlsax;
+    public $htmlsax;
     /**
     * User defined object for handling elements
     * @var object
@@ -1042,7 +1044,7 @@ class XML_HTMLSax3 {
     * @var XML_HTMLSax3_StateParser
     * @access private
     */
-    var $state_parser;
+    public $state_parser;
 
     /**
     * Constructs XML_HTMLSax3 selecting concrete StateParser subclass
@@ -1353,6 +1355,7 @@ class HTML_White {
 				preg_match_all('#\s*([\w\-]+)\s*:\s*([^;]+)\s*;?\s*#is', $value, $m);
 				$csskv = !empty($m[1]) && !empty($m[2]) ? array_combine($m[1], $m[2]) : array();
 				foreach($csskv as $cssname=>&$cssvalue) {
+					$cssname = strtolower($cssname);
 					if(!isset($this->white_css[$cssname])) {
 						unset($csskv[$cssname]);
 						continue;
@@ -1448,6 +1451,10 @@ class HTML_White {
 
 			$tempval = preg_replace_callback('/&#(\d+);?/m', array($this, 'chr_callback'), $value); //"'
 			$tempval = preg_replace_callback('/&#x([0-9a-f]+);?/mi', array($this, 'chr_hexdec_callback'), $tempval);
+			$checkval = preg_replace('/[\x00-\x20]+/', '', $tempval);
+			if(preg_match('#(?:javascript|vbscript|livescript|mocha)\s*:#i', $checkval) || preg_match('#data\s*:(?!image/png;base64,)#i', $checkval) || ($name == 'style' && preg_match('#expression\s*\(#i', $checkval))) {
+				$value = '';
+			}
 
 			$value = str_replace("\"", "&quot;", $value);
 			if($value == '' && $name == 'style') {
@@ -1459,13 +1466,13 @@ class HTML_White {
         }
 
         private function chr_callback($matchs) {
-        	$s = $matchs[1];
-        	return chr($s);
+        	$num = intval($matchs[1]);
+        	return ($num >= 0 && $num <= 255) ? chr($num) : '';
         }
 
         private function chr_hexdec_callback($matchs) {
-        	$s = $matchs[1];
-        	return chr(hexdec($s));
+        	$num = hexdec($matchs[1]);
+        	return ($num >= 0 && $num <= 255) ? chr($num) : '';
         }
 
 	public function _openHandler(&$parser, $name, $attrs) {
@@ -1609,7 +1616,7 @@ function xn_html_safe($doc, $arg = array()) {
 		'table', 'tr', 'td', 'th', 'tbody', 'thead', 'tfoot','caption',
 		'ol', 'ul', 'li', 'dl', 'dt', 'dd', 'menu', 'multicol',
 		'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'hr', 'p', 'div', 'pre',
-		'br', 'img', 'area',  'embed', 'code', 'blockquote', 'iframe', 'section', 'fieldset', 'legend'
+		'br', 'img', 'area', 'code', 'blockquote', 'iframe', 'section', 'fieldset', 'legend'
 	);
 	$white_value = array(
 		'href'=>array('pcre', '', array($pattern['url'], $pattern['ed2k_url'])),
@@ -1630,11 +1637,10 @@ function xn_html_safe($doc, $arg = array()) {
 		'allowfullscreen'=>array('list', 'true', array('true', '1', 'on')),
 		'wmode'=>array('list', 'transparent', array('transparent', '')),
 		'allowscriptaccess'=>array('list', 'never', array('never')),
-		'value'=>array('list', '', array('#^[\w+/\-]$#')),
+		'value'=>array('pcre', '', array('#^[\w+/\-]$#')),
 		'cellspacing'=>array('range', 0, array(0, 10)),
 		'cellpadding'=>array('range', 0, array(0, 10)),
 		'frameborder'=>array('range', 0, array(0, 10)),
-		'allowfullscreen'=>array('range', 0, array(0, 10)),
 		'align'=>array('list', 'left', array('left', 'center', 'right')),
 		'valign'=>array('list', 'middle', array('middle', 'top', 'bottom')),
         'name'=>array('pcre', '', array($pattern['word'])),

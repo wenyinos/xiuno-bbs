@@ -185,9 +185,19 @@ function jump($message, $url = '', $delay = 3) {
 	$ajax = $_SERVER['ajax'];
 	if($ajax) return $message;
 	if(!$url) return $message;
-	$url == 'back' AND $url = 'javascript:history.back()';
-	$htmladd = '<script>setTimeout(function() {window.location=\''.$url.'\'}, '.($delay * 1000).');</script>';
-	return '<a href="'.$url.'">'.$message.'</a>'.$htmladd;
+	$delay = intval($delay);
+	if($url == 'back') {
+		$htmladd = '<script>setTimeout(function() {history.back();}, '.($delay * 1000).');</script>';
+		return '<a href="javascript:history.back()">'.$message.'</a>'.$htmladd;
+	}
+	$check_url = preg_replace('/[\x00-\x20]+/', '', $url);
+	if(preg_match('#^(javascript|vbscript|data):#i', $check_url)) {
+		$url = './';
+	}
+	$url_html = htmlspecialchars($url, ENT_QUOTES, 'UTF-8');
+	$url_js = json_encode($url, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP);
+	$htmladd = '<script>setTimeout(function() {window.location='.$url_js.'}, '.($delay * 1000).');</script>';
+	return '<a href="'.$url_html.'">'.$message.'</a>'.$htmladd;
 }
 
 function xn_strlen($s) {
@@ -738,6 +748,7 @@ function http_post($url, $post = '', $cookie='', $timeout = 30, $times = 3) {
 	}
 	is_array($post) AND $post = http_build_query($post);
 	is_array($cookie) AND $cookie = http_build_query($cookie);
+	$cookie = str_replace(array("\r", "\n"), '', (string)$cookie);
 	$stream = stream_context_create(array('http' => array('header' => "Content-type: application/x-www-form-urlencoded\r\nx-requested-with: XMLHttpRequest\r\nCookie: $cookie\r\n", 'method' => 'POST', 'content' => $post, 'timeout' => $timeout)));
 	while($times-- > 0) {
 		$s = file_get_contents($url, NULL, $stream, 0, 4096000);
@@ -759,6 +770,7 @@ function https_post($url, $post = '', $cookie = '', $timeout = 30, $times = 1, $
 	}
 	is_array($post) AND $post = http_build_query($post);
 	is_array($cookie) AND $cookie = http_build_query($cookie);
+	$cookie = str_replace(array("\r", "\n"), '', (string)$cookie);
 	$w = stream_get_wrappers();
 	$allow_url_fopen = strtolower(ini_get('allow_url_fopen'));
 	$allow_url_fopen = (empty($allow_url_fopen) || $allow_url_fopen == 'off') ? 0 : 1;
@@ -775,7 +787,7 @@ function https_post($url, $post = '', $cookie = '', $timeout = 30, $times = 1, $
 	curl_setopt($ch, CURLOPT_HTTPHEADER, array('Content-type: application/x-www-form-urlencoded', 'x-requested-with: XMLHttpRequest'));
 	curl_setopt($ch, CURLOPT_URL, $url);
 	curl_setopt($ch, CURLOPT_USERAGENT, _SERVER('HTTP_USER_AGENT'));
-	curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, 0); // 对认证证书来源的检查
+	curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, TRUE); // 对认证证书来源的检查
 	curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 2); // 从证书中检查SSL加密算法是否存在，默认可以省略
 	if($method == 'POST') {
 		curl_setopt($ch, CURLOPT_POST, 1);
@@ -787,14 +799,16 @@ function https_post($url, $post = '', $cookie = '', $timeout = 30, $times = 1, $
 	}
 	curl_setopt($ch, CURLOPT_HTTPHEADER, $header);
 	
-	(!ini_get('open_basedir')) && curl_setopt($ch, CURLOPT_FOLLOWLOCATION, 1); // 使用自动跳转, open_basedir 不允许
+	curl_setopt($ch, CURLOPT_FOLLOWLOCATION, FALSE);
 	curl_setopt($ch, CURLOPT_TIMEOUT, $timeout);
 	$data = curl_exec($ch);
 	if(curl_errno($ch)) {
-		return xn_error(-1, 'Errno'.curl_error($ch));
+		$err = curl_error($ch);
+		PHP_VERSION_ID < 80000 AND curl_close($ch);
+		return xn_error(-1, 'Errno'.$err);
 	}
 	if(!$data) {
-		curl_close($ch);
+		PHP_VERSION_ID < 80000 AND curl_close($ch);
 		return '';
 	}
 
@@ -808,7 +822,7 @@ function https_post($url, $post = '', $cookie = '', $timeout = 30, $times = 1, $
 		curl_setopt($ch, CURLOPT_HEADER, false);
 		$data = curl_exec($ch);
 	}
-	curl_close($ch);
+	PHP_VERSION_ID < 80000 AND curl_close($ch);
 	return $data;
 }
 
@@ -847,7 +861,7 @@ function http_multi_get($urls) {
 	foreach($urls as $i => $url) {
 		$data[$i] = curl_multi_getcontent($conn[$i]);
 		curl_multi_remove_handle($multi_handle, $conn[$i]);
-		curl_close($conn[$i]);
+		PHP_VERSION_ID < 80000 AND curl_close($conn[$i]);
 	}
 	return $data;
 }
@@ -958,7 +972,9 @@ function in_string($s, $str) {
 }
 
 function move_upload_file($srcfile, $destfile) {
-	//$r = move_uploaded_file($srcfile, $destfile);
+	if(is_uploaded_file($srcfile)) {
+		return move_uploaded_file($srcfile, $destfile);
+	}
 	$r = xn_copy($srcfile, $destfile);
 	return $r;
 }
@@ -1227,7 +1243,7 @@ function xn_rand($n = 16) {
 	$len = strlen($str);
 	$return = '';
 	for($i=0; $i<$n; $i++) {
-		$r = mt_rand(1, $len);
+		$r = random_int(1, $len);
 		$return .= $str[$r - 1];
 	}
 	return $return;
@@ -1334,6 +1350,13 @@ function http_referer() {
 	// $referer = str_replace('\'', '', $referer);
 	if(!preg_match('#^\\??[\w\-/]+\.htm$#', $referer2) && !preg_match('#^[\w\/]*$#', $referer2)) {
 		$referer = './';
+	}
+	$referer_host = parse_url($referer, PHP_URL_HOST);
+	if($referer_host !== NULL && $referer_host !== FALSE && $referer_host !== '') {
+		$http_host = preg_replace('#:\d+$#', '', _SERVER('HTTP_HOST', ''));
+		if(strtolower($referer_host) !== strtolower($http_host)) {
+			return './';
+		}
 	}
 	return $referer;
 }

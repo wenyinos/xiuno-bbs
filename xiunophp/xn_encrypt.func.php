@@ -157,4 +157,28 @@ if(!function_exists('xxtea_encrypt')) {
 	}
 }
 
+function xn_hmac_token_gen($payload, $key) {
+	$payload_b64 = rtrim(strtr(base64_encode((string)$payload), '+/', '-_'), '=');
+	$sig_raw = hash_hmac('sha256', $payload_b64, $key, TRUE);
+	$sig_b64 = rtrim(strtr(base64_encode($sig_raw), '+/', '-_'), '=');
+	return $payload_b64.'.'.$sig_b64;
+}
+
+function xn_hmac_token_verify($token, $key) {
+	if(!is_string($token) || strpos($token, '.') === FALSE) return FALSE;
+	$parts = explode('.', $token);
+	if(count($parts) !== 2) return FALSE;
+	$payload_b64 = $parts[0];
+	$sig_b64 = $parts[1];
+	if($payload_b64 === '' || $sig_b64 === '') return FALSE;
+	$expected_raw = hash_hmac('sha256', $payload_b64, $key, TRUE);
+	$expected_b64 = rtrim(strtr(base64_encode($expected_raw), '+/', '-_'), '=');
+	if(!hash_equals($expected_b64, $sig_b64)) return FALSE;
+	$padded = strtr($payload_b64, '-_', '+/');
+	$pad = strlen($padded) % 4;
+	if($pad > 0) $padded .= str_repeat('=', 4 - $pad);
+	$payload = base64_decode($padded, TRUE);
+	return $payload === FALSE ? FALSE : $payload;
+}
+
 ?>

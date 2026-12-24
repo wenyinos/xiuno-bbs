@@ -24,7 +24,33 @@ function xn_unzip($zipfile, $extdir) {
 	if(class_exists('ZipArchive')) {
 		$z = new ZipArchive;
 		if($z->open($zipfile) === TRUE) {
-			$z->extractTo($extdir);
+			$safe = TRUE;
+			for($i = 0; $i < $z->numFiles; $i++) {
+				$name = $z->getNameIndex($i);
+				if($name === FALSE || strpos($name, '\\') !== FALSE || strpos($name, "\0") !== FALSE) {
+					$safe = FALSE;
+					break;
+				}
+				if($name !== '' && ($name[0] === '/' || preg_match('#^[a-zA-Z]:#', $name))) {
+					$safe = FALSE;
+					break;
+				}
+				if(in_array('..', explode('/', $name), TRUE)) {
+					$safe = FALSE;
+					break;
+				}
+				$opsys = 0;
+				$attr = 0;
+				if($z->getExternalAttributesIndex($i, $opsys, $attr)) {
+					if($opsys === ZipArchive::OPSYS_UNIX && (($attr >> 16) & 0170000) === 0120000) {
+						$safe = FALSE;
+						break;
+					}
+				}
+			}
+			if($safe) {
+				$z->extractTo($extdir);
+			}
 			$z->close();
 		}
 	} else {

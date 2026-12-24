@@ -243,20 +243,26 @@ function db_cond_to_sqladd($cond) {
 	$s = '';
 	if(!empty($cond)) {
 		$s = ' WHERE ';
+		$ops = array('=', '!=', '<>', '>', '>=', '<', '<=', 'LIKE');
+		$has_cond = FALSE;
 		foreach($cond as $k=>$v) {
+			$k = preg_replace('/[^a-zA-Z0-9_]/', '', $k);
+			if($k === '') continue;
 			if(!is_array($v)) {
-				$v = (is_int($v) || is_float($v)) ? $v : "'".addslashes($v)."'";
+				$v = (is_int($v) || is_float($v)) ? $v : "'".addslashes((string)$v)."'";
 				$s .= "`$k`=$v AND ";
+				$has_cond = TRUE;
 			} elseif(isset($v[0])) {
 				// OR 效率比 IN 高
 				$s .= '(';
 				//$v = array_reverse($v);
 				foreach ($v as $v1) {
-					$v1 = (is_int($v1) || is_float($v1)) ? $v1 : "'".addslashes($v1)."'";
+					$v1 = (is_int($v1) || is_float($v1)) ? $v1 : "'".addslashes((string)$v1)."'";
 					$s .= "`$k`=$v1 OR ";
 				}
 				$s = substr($s, 0, -4);
 				$s .= ') AND ';
+				$has_cond = TRUE;
 				
 				/*
 				$ids = implode(',', $v);
@@ -264,15 +270,19 @@ function db_cond_to_sqladd($cond) {
 				*/
 			} else {
 				foreach($v as $k1=>$v1) {
-					if($k1 == 'LIKE') {
-						$k1 = ' LIKE ';
-						$v1="%$v1%";
+					$op = strtoupper(trim($k1));
+					if(!in_array($op, $ops, TRUE)) continue;
+					if($op == 'LIKE') {
+						$op = ' LIKE ';
+						$v1 = "%$v1%";
 					}
-					$v1 = (is_int($v1) || is_float($v1)) ? $v1 : "'".addslashes($v1)."'";
-					$s .= "`$k`$k1$v1 AND ";
+					$v1 = (is_int($v1) || is_float($v1)) ? $v1 : "'".addslashes((string)$v1)."'";
+					$s .= "`$k`$op$v1 AND ";
+					$has_cond = TRUE;
 				}
 			}
 		}
+		if(!$has_cond) return '';
 		$s = substr($s, 0, -4);
 	}
 	return $s;
@@ -281,11 +291,14 @@ function db_cond_to_sqladd($cond) {
 function db_orderby_to_sqladd($orderby) {
 	$s = '';
 	if(!empty($orderby)) {
-		$s .= ' ORDER BY ';
-		$comma = '';
+		$items = array();
 		foreach($orderby as $k=>$v) {
-			$s .= $comma."`$k` ".($v == 1 ? ' ASC ' : ' DESC ');
-			$comma = ',';
+			$k = preg_replace('/[^a-zA-Z0-9_]/', '', $k);
+			if($k === '') continue;
+			$items[] = "`$k` ".($v == 1 ? ' ASC ' : ' DESC ');
+		}
+		if($items) {
+			$s = ' ORDER BY '.implode(',', $items);
 		}
 	}
 	return $s;
@@ -303,18 +316,21 @@ function db_orderby_to_sqladd($orderby) {
 function db_array_to_update_sqladd($arr) {
 	$s = '';
 	foreach($arr as $k=>$v) {
-		$v = addslashes($v);
 		$op = substr($k, -1);
 		if($op == '+' || $op == '-') {
 			$k = substr($k, 0, -1);
-			$v = (is_int($v) || is_float($v)) ? $v : "'$v'";
+			$k = preg_replace('/[^a-zA-Z0-9_]/', '', $k);
+			if($k === '') continue;
+			$v = (is_int($v) || is_float($v)) ? $v : "'".addslashes((string)$v)."'";
 			$s .= "`$k`=$k$op$v,";
 		} else {
-			$v = (is_int($v) || is_float($v)) ? $v : "'$v'";
+			$k = preg_replace('/[^a-zA-Z0-9_]/', '', $k);
+			if($k === '') continue;
+			$v = (is_int($v) || is_float($v)) ? $v : "'".addslashes((string)$v)."'";
 			$s .= "`$k`=$v,";
 		}
 	}
-	return substr($s, 0, -1);
+	return $s === '' ? '' : substr($s, 0, -1);
 }
 
 /*
@@ -329,12 +345,13 @@ function db_array_to_insert_sqladd($arr) {
 	$keys = array();
 	$values = array();
 	foreach($arr as $k=>$v) {
-		$k = addslashes($k);
-		$v = addslashes($v);
+		$k = preg_replace('/[^a-zA-Z0-9_]/', '', $k);
+		if($k === '') continue;
 		$keys[] = '`'.$k.'`';
-		$v = (is_int($v) || is_float($v)) ? $v : "'$v'";
+		$v = (is_int($v) || is_float($v)) ? $v : "'".addslashes((string)$v)."'";
 		$values[] = $v;
 	}
+	if(empty($keys)) return '';
 	$keystr = implode(',', $keys);
 	$valstr = implode(',', $values);
 	$sqladd = "($keystr) VALUES ($valstr)";

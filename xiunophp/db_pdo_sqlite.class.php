@@ -8,6 +8,7 @@ class db_pdo_sqlite {
 	public $link = NULL;   // 最后一次使用的连接
 	public $errno = 0;
 	public $errstr = '';
+	public $sqls = array();
 	public $tablepre = '';
 	
 	public function __construct($conf) {
@@ -51,7 +52,7 @@ class db_pdo_sqlite {
 				PDO::ATTR_TIMEOUT => 5,
 				PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION
 			);
-			$link = new PDO($sqlitedb, $attr);//连接sqlite
+			$link = new PDO($sqlitedb, null, null, $attr);//连接sqlite
 			//new PDO($sqlitedb,'','',$attr);//连接sqlite
 		} catch (Exception $e) {
 			$this->error($e->getCode(), '连接数据库服务器失败:'.$e->getMessage());

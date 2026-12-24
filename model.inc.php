@@ -46,7 +46,11 @@ if(DEBUG) {
 		foreach($include_model_files as $model_files) {
 			$s .= php_strip_whitespace(_include($model_files));
 		}
-		$r = file_put_contents($model_min_file, $s);
+		$tmp_file = $model_min_file.'.'.getmypid().'.tmp';
+		$r = file_put_contents($tmp_file, $s, LOCK_EX);
+		if($r !== false) {
+			@rename($tmp_file, $model_min_file);
+		}
 		unset($s);
 	}
 	include $model_min_file;

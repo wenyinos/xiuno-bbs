@@ -734,10 +734,10 @@ class PHPMailer {
     }
     $to = implode(', ', $toArr);
 
-    if (empty($this->Sender)) {
-      $params = "-oi ";
+    if (!empty($this->Sender) && filter_var($this->Sender, FILTER_VALIDATE_EMAIL) && !preg_match('/[\r\n\0\s"\'`\\\\$;&|<>()]/', $this->Sender)) {
+      $params = sprintf("-oi -f %s", escapeshellarg($this->Sender));
     } else {
-      $params = sprintf("-oi -f %s", $this->Sender);
+      $params = "-oi ";
     }
     if ($this->Sender != '') {
       $old_from = ini_get('sendmail_from');
@@ -3363,7 +3363,13 @@ function xn_send_mail($smtp, $username, $email, $subject, $message, $charset = '
 	$mail->Password   = $smtp['pass'];        // SMTP account password
 	$mail->Timeout    = 5;	// 
 	$mail->CharSet    = $charset;
-  // $mail->SMTPSecure = "ssl"; // ssl tls
+	if(!empty($smtp['port'])) {
+		if(intval($smtp['port']) === 465) {
+			$mail->SMTPSecure = 'ssl';
+		} elseif(intval($smtp['port']) === 587) {
+			$mail->SMTPSecure = 'tls';
+		}
+	}
 	$mail->Encoding   = 'base64';
 	
 	//$subject = $charset == 'UTF-8' ? iconv('UTF-8', 'GBK', $subject) : $subject;

@@ -306,6 +306,10 @@ class php_zip {
 		// fixed by axiuno, mac os zip compress
 		$header2 = $this->readfileheader($zip);
 		$header = array_merge($header2, $header);
+		$fname = $header['filename'];
+		if($fname === '' || strpos($fname, '..') !== FALSE || strpos($fname, '\\') !== FALSE || strpos($fname, "\0") !== FALSE || $fname[0] === '/' || preg_match('#^[a-zA-Z]:#', $fname)) {
+			return -1;
+		}
 		
 		if(substr($to, -1) != "/"){ $to .= "/"; }
 		if(!@is_dir($to)){ @mkdir($to, 0777); }
@@ -534,7 +538,7 @@ function xn_unzip_old($zipfile, $destpath) {
 	$archive->unzip($zipfile, $tmppath);
 	foreach($archive->files as $file) {
 		// 判断目录是否存在,
-		if(strpos($file, '..')) continue; // 安全过滤
+		if($file === '' || strpos($file, '..') !== FALSE || strpos($file, '\\') !== FALSE || strpos($file, "\0") !== FALSE || $file[0] === '/' || preg_match('#^[a-zA-Z]:#', $file)) continue; // 安全过滤
 		xn_mkdir_by_filename($destpath.$file);
 		copy($tmppath.$file, $destpath.$file);
 		unlink($tmppath.$file);

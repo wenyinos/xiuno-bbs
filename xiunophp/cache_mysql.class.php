@@ -23,7 +23,7 @@ class cache_mysql {
         public function __construct($dbconf = array()) {
         	
         	// 可以复用全局的 $db
-                if(is_object($dbconf['db'])) {
+                if(isset($dbconf['db']) && is_object($dbconf['db'])) {
                         $this->db = $dbconf['db']; // 可以直接传 $db 进来
                 } else {
                         $this->conf = $dbconf;

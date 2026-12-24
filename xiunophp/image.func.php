@@ -65,7 +65,7 @@ function image_set_dir($id, $dir) {
 	$s1 = substr($id, 0, 3);
 	$s2 = substr($id, 3, 3);
 	$dir = $dir."$s1/$s2";
-	!is_dir($dir) && mkdir($dir, 0777, TRUE);
+	!is_dir($dir) && mkdir($dir, 0755, TRUE);
 
 	return "$s1/$s2";
 }
@@ -93,6 +93,9 @@ function image_thumb($sourcefile, $destfile, $forcedwidth = 80, $forcedheight = 
 	}
 
 	$imginfo = getimagesize($sourcefile);
+	if(empty($imginfo)) {
+		return $return;
+	}
 	$src_width = $imginfo[0];
 	$src_height = $imginfo[1];
 	if($src_width == 0 || $src_height == 0) {
@@ -142,6 +145,9 @@ function image_thumb($sourcefile, $destfile, $forcedwidth = 80, $forcedheight = 
 
 	if(!$img_src) return $return;
 
+	$des_width = max(1, (int)round($des_width));
+	$des_height = max(1, (int)round($des_height));
+
 	$img_dst = imagecreatetruecolor($des_width, $des_height);
 	imagefill($img_dst, 0, 0 , 0xFFFFFF);
 	imagecopyresampled($img_dst, $img_src, 0, 0, 0, 0, $des_width, $des_height, $src_width, $src_height);
@@ -159,7 +165,7 @@ function image_thumb($sourcefile, $destfile, $forcedwidth = 80, $forcedheight = 
 	$r = array('filesize'=>filesize($tmpfile), 'width'=>$des_width, 'height'=>$des_height);;
 	copy($tmpfile, $destfile);
 	is_file($tmpfile) && unlink($tmpfile);
-	imagedestroy($img_dst);
+	PHP_VERSION_ID < 80000 AND imagedestroy($img_dst);
 	return $r;
 }
 
@@ -191,6 +197,7 @@ function image_clip($sourcefile, $destfile, $clipx, $clipy, $clipwidth, $cliphei
 		copy($sourcefile, $destfile);
 		return filesize($destfile);
 	}
+	$imgcolor = NULL;
 	switch($getimgsize[2]) {
 		case 1 :
 			$imgcolor = imagecreatefromgif($sourcefile);
@@ -205,9 +212,13 @@ function image_clip($sourcefile, $destfile, $clipx, $clipy, $clipwidth, $cliphei
 
 	if(!$imgcolor) return 0;
 
+	$clipx = (int)round($clipx);
+	$clipy = (int)round($clipy);
+	$clipwidth = max(1, (int)round($clipwidth));
+	$clipheight = max(1, (int)round($clipheight));
 	$img_dst = imagecreatetruecolor($clipwidth, $clipheight);
 	imagefill($img_dst, 0, 0 , 0xFFFFFF);
-	imagecopyresampled($img_dst, $imgcolor, 0, 0, $clipx, $clipy, $imgwidth, $imgheight, $imgwidth, $imgheight);
+	imagecopyresampled($img_dst, $imgcolor, 0, 0, $clipx, $clipy, $clipwidth, $clipheight, $clipwidth, $clipheight);
 
 	$conf = _SERVER('conf');
 	$tmppath = isset($conf['tmp_path']) ? $conf['tmp_path'] : ini_get('upload_tmp_dir').'/';

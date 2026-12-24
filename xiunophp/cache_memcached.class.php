@@ -33,7 +33,7 @@ class cache_memcached {
         }
         public function set($k, $v, $life = 0) {
                 if(!$this->link && !$this->connect()) return FALSE;
-                $r = $this->link->set($k, $v, 0, $life);
+                $r = $this->link->set($k, $v, $life);
                 return $r;
         }
         public function get($k) {
