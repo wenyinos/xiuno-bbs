@@ -263,137 +263,68 @@ hr {
 	padding: 0.15rem 0.25rem;
 }
 
-/* ======================== 5. 首页紫韵欢迎横幅 ======================== */
-.wy-hero-banner {
-	position: relative;
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 1.5rem;
-	padding: 1.55rem 1.85rem;
-	margin-bottom: 1.25rem;
-	border-radius: var(--radius-lg);
-	background: var(--gradient-hero);
-	color: #fff;
-	box-shadow: 0 12px 32px rgba(74, 44, 130, 0.18);
-	overflow: hidden;
+/* ======================== 5. 列表头部统计微胶囊与侧栏主按钮 ======================== */
+.wy-list-header {
+	gap: 0.6rem;
 }
 
-.wy-hero-banner::before {
-	content: "";
-	position: absolute;
-	right: -56px;
-	top: -68px;
-	width: 240px;
-	height: 240px;
-	border-radius: 50%;
-	background: radial-gradient(circle, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0) 70%);
-	pointer-events: none;
-}
-
-.wy-hero-banner::after {
-	content: "";
-	position: absolute;
-	left: 38%;
-	bottom: -95px;
-	width: 260px;
-	height: 180px;
-	border-radius: 50%;
-	background: radial-gradient(circle, rgba(196, 181, 253, 0.22) 0%, rgba(196, 181, 253, 0) 70%);
-	pointer-events: none;
-}
-
-.wy-hero-content,
-.wy-hero-actions {
-	position: relative;
-	z-index: 1;
-}
-
-.wy-hero-title {
-	font-size: 1.45rem;
-	font-weight: 700;
-	letter-spacing: 0.02em;
-	margin: 0 0 0.35rem;
-	color: #fff;
-}
-
-.wy-hero-brief {
-	font-size: 0.94rem;
-	line-height: 1.6;
-	color: rgba(255, 255, 255, 0.88);
-	max-width: 640px;
-}
-
-.wy-hero-brief a {
-	color: #fff;
-	text-decoration: underline;
-	text-underline-offset: 2px;
-}
-
-.wy-hero-stats {
+.wy-header-stats {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 0.55rem;
-	margin-top: 0.85rem;
+	align-items: center;
+	gap: 0.42rem;
+	padding: 0.1rem 0;
 }
 
-.wy-stat-pill {
+.wy-stat-chip {
 	display: inline-flex;
 	align-items: center;
-	gap: 0.35rem;
-	padding: 0.22rem 0.72rem;
+	gap: 0.28rem;
+	padding: 0.18rem 0.62rem;
 	border-radius: var(--radius-pill);
-	background: rgba(255, 255, 255, 0.14);
-	border: 1px solid rgba(255, 255, 255, 0.18);
-	color: rgba(255, 255, 255, 0.94);
-	font-size: 0.82rem;
-	backdrop-filter: blur(6px);
-}
-
-.wy-stat-pill b {
-	color: #fff;
-	font-weight: 700;
-}
-
-.wy-hero-actions {
-	flex-shrink: 0;
-}
-
-.btn-wy-hero {
-	display: inline-flex;
-	align-items: center;
-	gap: 0.45rem;
-	padding: 0.62rem 1.35rem;
-	border-radius: var(--radius-pill);
-	background: #ffffff;
-	color: #4a2c82 !important;
-	font-weight: 600;
-	font-size: 0.94rem;
-	border: 1px solid rgba(255, 255, 255, 0.9);
-	box-shadow: 0 8px 20px rgba(45, 33, 64, 0.18);
-	transition: all var(--transition-base);
+	background-color: rgba(111, 66, 193, 0.08);
+	border: 1px solid rgba(111, 66, 193, 0.14);
+	color: var(--text-muted-purple);
+	font-size: 0.78rem;
+	font-weight: 500;
+	line-height: 1.4;
 	white-space: nowrap;
 }
 
-.btn-wy-hero:hover {
-	transform: translateY(-2px);
-	box-shadow: 0 12px 26px rgba(45, 33, 64, 0.24);
-	background: #f6f2fa;
-	color: #3b2266 !important;
+.wy-stat-chip b {
+	color: var(--purple-primary);
+	font-weight: 700;
 }
 
-[data-theme="dark"] .wy-hero-banner {
-	border: 1px solid rgba(165, 128, 242, 0.26);
-	box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42);
+[data-theme="dark"] .wy-stat-chip {
+	background-color: rgba(165, 128, 242, 0.14);
+	border-color: rgba(165, 128, 242, 0.24);
+	color: var(--text-muted-purple);
 }
 
-[data-theme="dark"] .btn-wy-hero {
-	background: #f4efff;
-	color: #241440 !important;
+[data-theme="dark"] .wy-stat-chip b {
+	color: var(--purple-deep);
 }
 
-[data-theme="dark"] .btn-wy-hero:hover {
-	background: #fff;
+.wy-btn-create {
+	background: var(--gradient-hero);
+	border: none;
+	border-radius: 12px;
+	padding: 0.62rem 1rem;
+	font-weight: 600;
+	box-shadow: 0 6px 18px rgba(74, 44, 130, 0.2);
+	transition: transform var(--transition-base), box-shadow var(--transition-base), opacity var(--transition-base);
+}
+
+.wy-btn-create:hover,
+.wy-btn-create:focus {
+	transform: translateY(-1px);
+	box-shadow: 0 10px 24px rgba(74, 44, 130, 0.28);
+	opacity: 0.96;
+}
+
+[data-theme="dark"] .wy-btn-create {
+	box-shadow: 0 8px 22px rgba(0, 0, 0, 0.36);
 }
 
 /* ======================== 6. 卡片、标签与面包屑 ======================== */
@@ -601,6 +532,10 @@ li.quote {
 }
 
 /* 侧栏信息卡 */
+.card-site-info {
+	border-top: 3px solid var(--purple-primary);
+}
+
 .card-site-info h5 {
 	color: var(--text-ink);
 	font-weight: 700;
@@ -968,14 +903,12 @@ li.quote {
 		padding: 0.55rem 0.85rem !important;
 	}
 
-	.wy-hero-banner {
-		flex-direction: column;
-		align-items: flex-start;
-		padding: 1.25rem 1.25rem;
+	.wy-list-header {
+		padding-bottom: 0.65rem;
 	}
 
-	.wy-hero-title {
-		font-size: 1.25rem;
+	.wy-list-header .card-header-tabs {
+		margin-bottom: 0;
 	}
 }
 
@@ -1003,7 +936,7 @@ li.quote {
 }
 
 @media (prefers-reduced-motion: reduce) {
-	html, body, .card, .btn-theme-toggle, .btn-wy-hero, .threadlist > .thread {
+	html, body, .card, .btn-theme-toggle, .wy-btn-create, .threadlist > .thread {
 		transition: none !important;
 	}
 }

@@ -2,35 +2,25 @@
 
 <!--{hook index_start.htm}-->
 
-<section class="wy-hero-banner">
-	<div class="wy-hero-content">
-		<h1 class="wy-hero-title"><?php echo htmlspecialchars($conf['sitename']);?></h1>
-		<div class="wy-hero-brief"><?php echo xn_sitebrief_safe($conf['sitebrief']);?></div>
-		<div class="wy-hero-stats">
-			<span class="wy-stat-pill"><?php echo lang('threads');?> <b><?php echo $runtime['threads'];?></b></span>
-			<span class="wy-stat-pill"><?php echo lang('posts');?> <b><?php echo $runtime['posts'];?></b></span>
-			<span class="wy-stat-pill"><?php echo lang('users');?> <b><?php echo $runtime['users'];?></b></span>
-			<?php if($runtime['onlines'] > 0) { ?>
-			<span class="wy-stat-pill"><?php echo lang('online');?> <b><?php echo $runtime['onlines'];?></b></span>
-			<?php } ?>
-		</div>
-	</div>
-	<div class="wy-hero-actions">
-		<a role="button" class="btn btn-wy-hero" href="<?php echo url('thread-create-'.$fid);?>"><i class="icon-edit"></i> <?php echo lang('thread_create_new');?></a>
-	</div>
-</section>
-
 <div class="row">
 	<div class="col-lg-9 main">
 		<!--{hook index_main_start.htm}-->
 		<div class="card card-threadlist">
-			<div class="card-header">
+			<div class="card-header d-flex justify-content-between align-items-center flex-wrap wy-list-header">
 				<ul class="nav nav-tabs card-header-tabs">
 					<li class="nav-item">
 						<a class="nav-link <?php echo $active == 'default' ? 'active' : '';?>" href="./"><?php echo lang('new_thread');?></a>
 					</li>
 					<!--{hook index_thread_list_nav_item_after.htm}-->
 				</ul>
+				<div class="wy-header-stats">
+					<span class="wy-stat-chip"><?php echo lang('threads');?> <b><?php echo max(0, intval($runtime['threads']));?></b></span>
+					<span class="wy-stat-chip"><?php echo lang('posts');?> <b><?php echo max(0, intval($runtime['posts']));?></b></span>
+					<span class="wy-stat-chip"><?php echo lang('users');?> <b><?php echo max(0, intval($runtime['users']));?></b></span>
+					<?php if($runtime['onlines'] > 0) { ?>
+					<span class="wy-stat-chip"><?php echo lang('online');?> <b><?php echo max(0, intval($runtime['onlines']));?></b></span>
+					<?php } ?>
+				</div>
 			</div>
 			<div class="card-body">
 				<ul class="list-unstyled threadlist mb-0">
@@ -48,37 +38,13 @@
 		<!--{hook index_page_end.htm}-->
 	</div>
 	<div class="col-lg-3 d-none d-lg-block aside">
-		<a role="button" class="btn btn-primary btn-block mb-3" href="<?php echo url('thread-create-'.$fid);?>"><?php echo lang('thread_create_new');?></a>
+		<a role="button" class="btn btn-primary btn-block wy-btn-create mb-3" href="<?php echo url('thread-create-'.$fid);?>"><i class="icon-edit"></i> <?php echo lang('thread_create_new');?></a>
 		<!--{hook index_site_brief_before.htm}-->
 		<div class="card card-site-info">
 			<!--{hook index_site_brief_start.htm}-->
-			<div class="m-3">
-				<h5 class="text-center"><?php echo htmlspecialchars($conf['sitename']);?></h5>
-				<div class="small line-height-3"><?php echo xn_sitebrief_safe($conf['sitebrief']);?></div>
-			</div>
-			<div class="card-footer p-2">
-				<table class="w-100 small">
-					<tr align="center">
-						<td>
-							<span class="text-muted"><?php echo lang('threads');?></span><br>
-							<b><?php echo $runtime['threads'];?></b>
-						</td>
-						<td>
-							<span class="text-muted"><?php echo lang('posts');?></span><br>
-							<b><?php echo $runtime['posts'];?></b>
-						</td>
-						<td>
-							<span class="text-muted"><?php echo lang('users');?></span><br>
-							<b><?php echo $runtime['users'];?></b>
-						</td>
-						<?php if($runtime['onlines'] > 0) { ?>
-						<td>
-							<span class="text-muted"><?php echo lang('online');?></span><br>
-							<b><?php echo $runtime['onlines'];?></b>
-						</td>
-						<?php } ?>
-					</tr>
-				</table>
+			<div class="card-body py-3 px-3">
+				<h5 class="text-center mb-2"><?php echo htmlspecialchars($conf['sitename']);?></h5>
+				<div class="small line-height-3 text-muted text-center"><?php echo xn_sitebrief_safe($conf['sitebrief']);?></div>
 			</div>
 			<!--{hook index_site_brief_end.htm}-->
 		</div>
