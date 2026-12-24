@@ -917,6 +917,21 @@ li.quote {
 	color: var(--text-ink) !important;
 }
 
+/* 历史富文本内联深色字与浅色底在暗色模式下的可读性兜底 */
+[data-theme="dark"] .message [style*="color"]:not(a),
+[data-theme="dark"] .message font[color] {
+	color: var(--text-body) !important;
+}
+
+[data-theme="dark"] .message [style*="background"] {
+	background-color: transparent !important;
+	background-image: none !important;
+}
+
+[data-theme="dark"] i.icon.filetype.other {
+	filter: invert(0.82) brightness(1.1);
+}
+
 /* huux_notice / huux_postlist / xn_mod_enhance / xn_nav_more */
 [data-theme="dark"] .postlist-sort svg {
 	fill: var(--text-muted-purple);
@@ -938,13 +953,13 @@ li.quote {
 	background-color: var(--hover-bg);
 }
 
-/* 友链卡片列表优化（侧栏两列精致微卡片，避开 .list-unstyled 插件列表） */
+/* 友链卡片列表优化（仅限 .wy-friendlink-list，避免影响作者最近主题等插件列表） */
 .card-body ul {
 	padding-left: 1.15rem;
 	margin-bottom: 0;
 }
 
-.aside .card .card-body > ul:not(.list-unstyled) {
+.aside .wy-friendlink-list {
 	list-style: none;
 	padding-left: 0;
 	margin-bottom: 0;
@@ -953,14 +968,14 @@ li.quote {
 	gap: 0.48rem;
 }
 
-.aside .card .card-body > ul:not(.list-unstyled) > li {
+.aside .wy-friendlink-list > li {
 	margin-bottom: 0 !important;
 	flex: 1 1 calc(50% - 0.25rem);
 	min-width: 0;
 	line-height: 1.4;
 }
 
-.aside .card .card-body > ul:not(.list-unstyled) > li > a {
+.aside .wy-friendlink-list > li > a {
 	display: flex;
 	align-items: center;
 	gap: 0.42rem;
@@ -977,7 +992,7 @@ li.quote {
 	transition: all var(--transition-base);
 }
 
-.aside .card .card-body > ul:not(.list-unstyled) > li > a::before {
+.aside .wy-friendlink-list > li > a::before {
 	content: "";
 	width: 6px;
 	height: 6px;
@@ -988,17 +1003,42 @@ li.quote {
 	transition: opacity var(--transition-base);
 }
 
-.aside .card .card-body > ul:not(.list-unstyled) > li > a:hover,
-.aside .card .card-body > ul:not(.list-unstyled) > li > a:focus {
+.aside .wy-friendlink-list > li > a:hover,
+.aside .wy-friendlink-list > li > a:focus {
 	background-color: var(--hover-bg);
 	border-color: var(--purple-primary);
 	color: var(--purple-primary);
 	transform: translateY(-1px);
 }
 
-.aside .card .card-body > ul:not(.list-unstyled) > li > a:hover::before,
-.aside .card .card-body > ul:not(.list-unstyled) > li > a:focus::before {
+.aside .wy-friendlink-list > li > a:hover::before,
+.aside .wy-friendlink-list > li > a:focus::before {
 	opacity: 1;
+}
+
+/* 详情页侧栏「作者最近主题」单列清爽列表 */
+.aside .card-body > ul.small.break-all {
+	list-style: none;
+	padding-left: 0;
+	margin-bottom: 0;
+}
+
+.aside .card-body > ul.small.break-all > li {
+	padding: 0.36rem 0;
+	border-bottom: 1px solid var(--border-soft);
+}
+
+.aside .card-body > ul.small.break-all > li:last-child {
+	border-bottom: 0;
+	padding-bottom: 0;
+}
+
+.aside .card-body > ul.small.break-all > li > a {
+	color: var(--text-body);
+}
+
+.aside .card-body > ul.small.break-all > li > a:hover {
+	color: var(--purple-primary);
 }
 
 /* ======================== 11. 响应式细节 ======================== */

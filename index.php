@@ -41,7 +41,7 @@ if(DEBUG > 1) {
 include APP_PATH.'model/plugin.func.php';
 
 // 源码版本变更时自动清理旧 tmp 编译缓存，防止覆盖升级后旧 model.min.php 与新模板不匹配
-!defined('XIUNO_CODE_VER') AND define('XIUNO_CODE_VER', '4.1.0-r2');
+!defined('XIUNO_CODE_VER') AND define('XIUNO_CODE_VER', '4.1.0-r3');
 $_xn_build_flag = $conf['tmp_path'].'build_'.XIUNO_CODE_VER.'.flag';
 if(is_dir($conf['tmp_path']) && !is_file($_xn_build_flag)) {
 	foreach(array('*.php', '*.htm', 'build_*.flag') as $_xn_pat) {
