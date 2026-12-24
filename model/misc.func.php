@@ -140,12 +140,54 @@ function xn_lock_end($lockname = '') {
 	xn_unlink($lockfile);
 }
 
+// 站点简介/版块公告等富文本白名单净化（无 DOMDocument 扩展时的正则降级）
+function xn_sitebrief_safe_fallback($html) {
+	$html = (string)$html;
+	$html = preg_replace('#<(script|style|iframe|object|embed|svg|math)\b[^>]*>.*?</\1>#is', '', $html);
+	$html = preg_replace('#<(script|style|iframe|object|embed|svg|math)\b[^>]*>#is', '', $html);
+	$html = strip_tags($html, '<br><b><strong><i><em><u><p><a><span>');
+	$html = preg_replace_callback('#<(/?)([a-z]+)(\s[^>]*)?>#i', function($m) {
+		$closing = $m[1];
+		$tag = strtolower($m[2]);
+		$attrs = isset($m[3]) ? $m[3] : '';
+		if($closing === '/') {
+			return $tag === 'br' ? '' : '</'.$tag.'>';
+		}
+		if($tag !== 'a') {
+			return '<'.$tag.'>';
+		}
+		$out_attrs = '';
+		if($attrs !== '' && preg_match('#\bhref\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s>]+))#i', $attrs, $hm)) {
+			$raw_href = $hm[1] !== '' ? $hm[1] : (isset($hm[2]) && $hm[2] !== '' ? $hm[2] : (isset($hm[3]) ? $hm[3] : ''));
+			$decoded = html_entity_decode($raw_href, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+			$cleaned = preg_replace('/[\x00-\x20\x7f]+/', '', $decoded);
+			if($cleaned !== '' && preg_match('~^(https?://|/|#|\./|\.\./)~i', $cleaned)) {
+				$out_attrs .= ' href="'.htmlspecialchars($decoded, ENT_QUOTES, 'UTF-8').'"';
+			}
+		}
+		if($attrs !== '' && preg_match('#\btarget\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s>]+))#i', $attrs, $tm)) {
+			$raw_target = strtolower(trim($tm[1] !== '' ? $tm[1] : (isset($tm[2]) && $tm[2] !== '' ? $tm[2] : (isset($tm[3]) ? $tm[3] : ''))));
+			if($raw_target === '_blank') {
+				$out_attrs .= ' target="_blank" rel="noopener noreferrer"';
+			} elseif($raw_target === '_self') {
+				$out_attrs .= ' target="_self"';
+			}
+		}
+		return '<a'.$out_attrs.'>';
+	}, $html);
+	return $html;
+}
+
 // 站点简介/版块公告等富文本白名单净化
 function xn_sitebrief_safe($html) {
 	if($html === '' || $html === NULL) return '';
 	$html = (string)$html;
 	$allowed_tags = array('br', 'b', 'strong', 'i', 'em', 'u', 'p', 'a', 'span');
 	$drop_tags = array('script', 'style', 'iframe', 'object', 'embed', 'svg', 'math');
+
+	if(!class_exists('DOMDocument') || !function_exists('libxml_use_internal_errors')) {
+		return xn_sitebrief_safe_fallback($html);
+	}
 
 	$prev_errors = libxml_use_internal_errors(true);
 	$dom = new DOMDocument('1.0', 'UTF-8');

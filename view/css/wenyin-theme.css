@@ -536,9 +536,28 @@ li.quote {
 	border-top: 3px solid var(--purple-primary);
 }
 
-.card-site-info h5 {
+.card-site-info .wy-site-title {
 	color: var(--text-ink);
+	font-size: 1rem;
 	font-weight: 700;
+	line-height: 1.4;
+	text-align: center;
+}
+
+.card-site-info .wy-site-title-icon {
+	color: var(--purple-primary);
+	margin-right: 0.35rem;
+	font-size: 0.92rem;
+}
+
+.card-site-info .wy-site-brief {
+	margin-top: 0.72rem;
+	padding-top: 0.72rem;
+	border-top: 1px dashed var(--border-soft);
+	text-align: left;
+	line-height: 1.75;
+	color: var(--text-body) !important;
+	word-break: break-word;
 }
 
 .card-site-info .card-footer b {
@@ -642,6 +661,47 @@ li.quote {
 .form-control::placeholder {
 	color: var(--text-muted-purple);
 	opacity: 0.78;
+}
+
+/* 输入框组合无缝圆角拼接（侧栏搜索框、后台登录密码框等） */
+.input-group > .form-control:not(:last-child),
+.input-group > .custom-select:not(:last-child) {
+	border-top-right-radius: 0;
+	border-bottom-right-radius: 0;
+}
+
+.input-group > .form-control:not(:first-child),
+.input-group > .custom-select:not(:first-child) {
+	border-top-left-radius: 0;
+	border-bottom-left-radius: 0;
+}
+
+.input-group-append > .btn,
+.input-group-append > .input-group-text {
+	border-top-left-radius: 0;
+	border-bottom-left-radius: 0;
+}
+
+.input-group-prepend > .btn,
+.input-group-prepend > .input-group-text {
+	border-top-right-radius: 0;
+	border-bottom-right-radius: 0;
+}
+
+.input-group-text {
+	background-color: var(--card-bg-warm);
+	border-color: var(--border-strong);
+	color: var(--text-muted-purple);
+	border-radius: var(--radius-sm);
+}
+
+.aside #search_form .input-group {
+	box-shadow: var(--shadow-card);
+	border-radius: var(--radius-sm);
+}
+
+.aside #search_form .input-group > .form-control {
+	border-right: 0;
 }
 
 /* 分页 */
@@ -878,10 +938,67 @@ li.quote {
 	background-color: var(--hover-bg);
 }
 
-/* 友链卡片列表优化 */
+/* 友链卡片列表优化（侧栏两列精致微卡片，避开 .list-unstyled 插件列表） */
 .card-body ul {
 	padding-left: 1.15rem;
 	margin-bottom: 0;
+}
+
+.aside .card .card-body > ul:not(.list-unstyled) {
+	list-style: none;
+	padding-left: 0;
+	margin-bottom: 0;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.48rem;
+}
+
+.aside .card .card-body > ul:not(.list-unstyled) > li {
+	margin-bottom: 0 !important;
+	flex: 1 1 calc(50% - 0.25rem);
+	min-width: 0;
+	line-height: 1.4;
+}
+
+.aside .card .card-body > ul:not(.list-unstyled) > li > a {
+	display: flex;
+	align-items: center;
+	gap: 0.42rem;
+	padding: 0.42rem 0.65rem;
+	border-radius: 9px;
+	background-color: var(--card-bg-warm);
+	border: 1px solid var(--border-soft);
+	color: var(--text-ink);
+	font-size: 0.84rem;
+	font-weight: 500;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	transition: all var(--transition-base);
+}
+
+.aside .card .card-body > ul:not(.list-unstyled) > li > a::before {
+	content: "";
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background-color: var(--purple-primary);
+	opacity: 0.72;
+	flex-shrink: 0;
+	transition: opacity var(--transition-base);
+}
+
+.aside .card .card-body > ul:not(.list-unstyled) > li > a:hover,
+.aside .card .card-body > ul:not(.list-unstyled) > li > a:focus {
+	background-color: var(--hover-bg);
+	border-color: var(--purple-primary);
+	color: var(--purple-primary);
+	transform: translateY(-1px);
+}
+
+.aside .card .card-body > ul:not(.list-unstyled) > li > a:hover::before,
+.aside .card .card-body > ul:not(.list-unstyled) > li > a:focus::before {
+	opacity: 1;
 }
 
 /* ======================== 11. 响应式细节 ======================== */

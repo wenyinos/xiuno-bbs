@@ -18,7 +18,10 @@
 			</a>
 			
 			<!--- 右：用户 --->
-			<a class="navbar-brand d-md-none" href="../" title="<?php echo lang('front_index_page');?>"><i class="icon-home"></i></a>
+			<div class="wy-mobile-actions d-md-none">
+				<button type="button" class="btn-theme-toggle btn-theme-toggle-mobile js-theme-toggle" aria-label="切换暗色模式" title="切换暗色模式"><i class="icon-moon-o"></i></button>
+				<a class="navbar-brand" href="../" title="<?php echo lang('front_index_page');?>"><i class="icon-home"></i></a>
+			</div>
 			
 			<!--{hook admin_header_nav_logo_after.htm}-->
 			<div class="collapse navbar-collapse" id="nav">
@@ -38,7 +41,7 @@
 					<!--{hook admin_header_nav_end.htm}-->
 				</ul>
 				<!-- 右侧：用户 -->
-				<ul class="navbar-nav">
+				<ul class="navbar-nav align-items-md-center">
 					<!--{hook admin_header_nav_user_start.htm}-->
 					
 					<li class="nav-item">
@@ -52,6 +55,9 @@
 					</li>
 					<li class="nav-item">
 						<a class="nav-link" href="<?php echo url('index-logout');?>"><i class="icon-sign-out"></i> <?php echo lang('logout');?></a>
+					</li>
+					<li class="nav-item d-none d-md-flex align-items-center ml-md-2">
+						<button type="button" id="themeToggle" class="btn-theme-toggle js-theme-toggle" aria-label="切换暗色模式" title="切换暗色模式"><i class="icon-moon-o"></i></button>
 					</li>
 					
 					<!--{hook admin_header_nav_user_end.htm}-->

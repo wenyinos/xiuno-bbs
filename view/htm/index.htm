@@ -43,8 +43,10 @@
 		<div class="card card-site-info">
 			<!--{hook index_site_brief_start.htm}-->
 			<div class="card-body py-3 px-3">
-				<h5 class="text-center mb-2"><?php echo htmlspecialchars($conf['sitename']);?></h5>
-				<div class="small line-height-3 text-muted text-center"><?php echo xn_sitebrief_safe($conf['sitebrief']);?></div>
+				<h5 class="wy-site-title mb-0"><i class="icon-bullhorn wy-site-title-icon" aria-hidden="true"></i> <?php echo htmlspecialchars($conf['sitename']);?></h5>
+				<?php $_wy_brief = trim(xn_sitebrief_safe($conf['sitebrief'])); if($_wy_brief !== '') { ?>
+				<div class="wy-site-brief small text-muted"><?php echo $_wy_brief;?></div>
+				<?php } ?>
 			</div>
 			<!--{hook index_site_brief_end.htm}-->
 		</div>

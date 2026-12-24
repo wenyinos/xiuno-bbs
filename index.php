@@ -39,6 +39,23 @@ if(DEBUG > 1) {
 //db_connect() OR exit($errstr);
 
 include APP_PATH.'model/plugin.func.php';
+
+// 源码版本变更时自动清理旧 tmp 编译缓存，防止覆盖升级后旧 model.min.php 与新模板不匹配
+!defined('XIUNO_CODE_VER') AND define('XIUNO_CODE_VER', '4.1.0-r2');
+$_xn_build_flag = $conf['tmp_path'].'build_'.XIUNO_CODE_VER.'.flag';
+if(is_dir($conf['tmp_path']) && !is_file($_xn_build_flag)) {
+	foreach(array('*.php', '*.htm', 'build_*.flag') as $_xn_pat) {
+		$_xn_old = glob($conf['tmp_path'].$_xn_pat);
+		if(is_array($_xn_old)) {
+			foreach($_xn_old as $_xn_f) {
+				is_file($_xn_f) AND @unlink($_xn_f);
+			}
+		}
+	}
+	@file_put_contents($_xn_build_flag, XIUNO_CODE_VER);
+}
+unset($_xn_build_flag, $_xn_pat, $_xn_old, $_xn_f);
+
 include _include(APP_PATH.'model.inc.php');
 include _include(APP_PATH.'index.inc.php');
 

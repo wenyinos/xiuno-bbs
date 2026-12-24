@@ -1,3 +1,151 @@
 
 .price { font-size: 1rem; color:coral; font-weight: bold;}
 .price:before { content:"￥"; font-weight: bold;}
+
+/* ======================== WenYin 后台紫韵日/夜主题适配 ======================== */
+.wy-admin h3 {
+	font-size: 1.35rem;
+	font-weight: 700;
+	color: var(--text-ink);
+	margin-bottom: 1rem;
+}
+
+.wy-admin .card-body > h4,
+.wy-admin .card-body > h5,
+.wy-admin .card-body > .card-title {
+	color: var(--text-ink);
+	font-weight: 600;
+	padding-bottom: 0.6rem;
+	margin-bottom: 0.9rem;
+	border-bottom: 1px solid var(--border-soft);
+}
+
+.wy-admin .card-body .row > [class*="col-"] {
+	color: var(--text-body);
+}
+
+/* 后台顶部标签按钮组 */
+.wy-admin .btn-group .btn.btn-secondary {
+	background-color: var(--surface-bg);
+	border-color: var(--border-strong);
+	color: var(--text-body);
+	font-weight: 500;
+}
+
+.wy-admin .btn-group .btn.btn-secondary:hover,
+.wy-admin .btn-group .btn.btn-secondary:focus {
+	background-color: var(--hover-bg);
+	border-color: var(--purple-primary);
+	color: var(--purple-primary);
+}
+
+.wy-admin .btn-group .btn.active,
+.wy-admin .btn-group .btn.btn-secondary.active {
+	background-color: var(--purple-primary);
+	border-color: var(--purple-primary);
+	color: #fff;
+}
+
+[data-theme="dark"] .wy-admin .btn-group .btn.active,
+[data-theme="dark"] .wy-admin .btn-group .btn.btn-secondary.active {
+	background-color: #7347c9;
+	border-color: #7347c9;
+	color: #fff;
+}
+
+/* 表格适配 */
+.wy-admin .table {
+	color: var(--text-body);
+	margin-bottom: 0;
+}
+
+.wy-admin .table thead th {
+	background-color: var(--card-bg-warm);
+	border-top: 0;
+	border-bottom: 1px solid var(--border-soft);
+	color: var(--text-ink);
+	font-weight: 600;
+	vertical-align: middle;
+}
+
+.wy-admin .table td,
+.wy-admin .table th {
+	border-top-color: var(--border-soft);
+	vertical-align: middle;
+}
+
+.wy-admin .table tbody tr:hover {
+	background-color: var(--hover-bg);
+}
+
+.wy-admin .table img {
+	border-radius: 10px;
+	background-color: var(--card-bg-warm);
+}
+
+/* 表单与辅助文字 */
+.wy-admin label.form-control-label,
+.wy-admin label.col-form-label {
+	color: var(--text-ink);
+	font-weight: 500;
+}
+
+.wy-admin .form-control,
+.wy-admin .custom-select,
+.wy-admin select,
+.wy-admin textarea {
+	background-color: var(--input-bg);
+	border-color: var(--border-strong);
+	color: var(--text-ink);
+}
+
+.wy-admin .form-control:focus,
+.wy-admin .custom-select:focus,
+.wy-admin select:focus,
+.wy-admin textarea:focus {
+	background-color: var(--input-bg);
+	border-color: var(--purple-primary);
+	color: var(--text-ink);
+}
+
+.wy-admin .grey,
+.wy-admin p.grey {
+	color: var(--text-muted-purple);
+}
+
+.wy-admin a.row_edit,
+.wy-admin a.row_delete {
+	color: var(--link-color);
+	font-weight: 500;
+}
+
+.wy-admin a.row_edit:hover {
+	color: var(--purple-primary);
+}
+
+.wy-admin a.row_delete:hover {
+	color: #dc3545;
+}
+
+[data-theme="dark"] .wy-admin a.row_delete:hover {
+	color: #ff7b89;
+}
+
+[data-theme="dark"] .wy-admin .price[style*="color: #aaa"] {
+	color: var(--text-muted-purple) !important;
+}
+
+/* 后台移动端折叠菜单 */
+@media (max-width: 767.98px) {
+	.wy-admin #header #nav {
+		margin-top: 0.75rem;
+		padding: 0.75rem 0.6rem;
+		border-radius: 14px;
+		background: rgba(31, 18, 56, 0.32);
+		border: 1px solid rgba(255, 255, 255, 0.14);
+	}
+
+	.wy-admin #header #nav .nav-link {
+		padding: 0.55rem 0.85rem !important;
+	}
+}

@@ -114,6 +114,9 @@ jobs:
           TAG="${{ steps.meta.outputs.tag }}"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" dist/* --clobber
+            if [ "${{ steps.notes.outputs.has_notes }}" = "true" ]; then
+              gh release edit "$TAG" --notes-file release_notes.md
+            fi
           else
             if [ "${{ steps.notes.outputs.has_notes }}" = "true" ]; then
               gh release create "$TAG" dist/* --title "$TAG" --notes-file release_notes.md
