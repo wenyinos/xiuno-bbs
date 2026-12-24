@@ -30,6 +30,20 @@
 	<meta http-equiv="X-UA-Compatible" content="IE=Edge,chrome=1" >
 
 	<title><?php echo htmlspecialchars($header['title']);?></title>
+	<meta name="theme-color" content="#fcfafd">
+	<script>
+	(function() {
+		try {
+			var saved = localStorage.getItem('wenyin-theme');
+			var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+			if (saved === 'dark' || (!saved && prefersDark)) {
+				document.documentElement.setAttribute('data-theme', 'dark');
+				var meta = document.querySelector('meta[name="theme-color"]');
+				if (meta) meta.setAttribute('content', '#120d1d');
+			}
+		} catch (e) {}
+	})();
+	</script>
 	
 	<!--{hook header_link_before.htm}-->
 	
@@ -45,6 +59,7 @@
 	<!--{hook header_bootstrap_bbs_before.htm}-->
 	<?php $bootstrap_bbs_css = !empty($bootstrap_bbs_css) ? $bootstrap_bbs_css : $conf['view_url']."css/bootstrap-bbs.css".$static_version; ?>
 	<link rel="stylesheet" href="<?php echo $bootstrap_bbs_css;?>">
+	<link rel="stylesheet" href="<?php echo $conf['view_url'];?>css/wenyin-theme.css<?php echo $static_version;?>">
 	<!--{hook header_bootstrap_bbs_after.htm}-->
 	
 	<!--{hook header_link_after.htm}-->

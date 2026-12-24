@@ -16,11 +16,14 @@
 			
 			<!--{hook header_nav_logo_after.htm}-->
 			
+			<div class="wy-mobile-actions d-lg-none">
+				<button type="button" class="btn-theme-toggle btn-theme-toggle-mobile js-theme-toggle" aria-label="切换暗色模式" title="切换暗色模式"><i class="icon-moon-o"></i></button>
 			<?php if(empty($uid)) { ?>
 				<a class="navbar-brand hidden-lg" href="<?php echo url('user-login');?>" aria-label="<?php echo lang('login');?>"> <i class="icon-user icon"></i></a>
 			<?php } else { ?>
 				<a class="navbar-brand hidden-lg" href="<?php echo url("thread-create-$fid");?>" aria-label="<?php echo lang('thread_create');?>"><i class="icon-edit icon"></i></a>
 			<?php } ?>
+			</div>
 			
 			<!--{hook header_nav_user_icon_after.htm}-->
 			
@@ -40,7 +43,7 @@
 					<!--{hook header_nav_forum_end.htm}-->
 				</ul>
 				<!-- 右侧：用户 -->
-				<ul class="navbar-nav">
+				<ul class="navbar-nav align-items-lg-center">
 					<!--{hook header_nav_user_start.htm}-->
 				<?php if(empty($uid)) { ?>
 					<li class="nav-item"><a class="nav-link" href="<?php echo url('user-login');?>"><i class="icon-user"></i> <?php echo lang('login');?></a></li>
@@ -53,6 +56,9 @@
 					<?php } ?>
 					<li class="nav-item"><a class="nav-link" href="<?php echo url('user-logout');?>"><i class="icon-sign-out"></i> <?php echo lang('logout');?></a></li>
 				<?php } ?>
+					<li class="nav-item d-none d-lg-flex align-items-center ml-lg-2">
+						<button type="button" id="themeToggle" class="btn-theme-toggle js-theme-toggle" aria-label="切换暗色模式" title="切换暗色模式"><i class="icon-moon-o"></i></button>
+					</li>
 					<!--{hook header_nav_user_end.htm}-->
 				</ul>
 			</div>

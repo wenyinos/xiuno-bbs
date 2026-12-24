@@ -2,6 +2,24 @@
 
 <!--{hook index_start.htm}-->
 
+<section class="wy-hero-banner">
+	<div class="wy-hero-content">
+		<h1 class="wy-hero-title"><?php echo htmlspecialchars($conf['sitename']);?></h1>
+		<div class="wy-hero-brief"><?php echo xn_sitebrief_safe($conf['sitebrief']);?></div>
+		<div class="wy-hero-stats">
+			<span class="wy-stat-pill"><?php echo lang('threads');?> <b><?php echo $runtime['threads'];?></b></span>
+			<span class="wy-stat-pill"><?php echo lang('posts');?> <b><?php echo $runtime['posts'];?></b></span>
+			<span class="wy-stat-pill"><?php echo lang('users');?> <b><?php echo $runtime['users'];?></b></span>
+			<?php if($runtime['onlines'] > 0) { ?>
+			<span class="wy-stat-pill"><?php echo lang('online');?> <b><?php echo $runtime['onlines'];?></b></span>
+			<?php } ?>
+		</div>
+	</div>
+	<div class="wy-hero-actions">
+		<a role="button" class="btn btn-wy-hero" href="<?php echo url('thread-create-'.$fid);?>"><i class="icon-edit"></i> <?php echo lang('thread_create_new');?></a>
+	</div>
+</section>
+
 <div class="row">
 	<div class="col-lg-9 main">
 		<!--{hook index_main_start.htm}-->
