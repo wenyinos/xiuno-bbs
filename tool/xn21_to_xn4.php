@@ -1,4 +1,8 @@
 <?php
+if(PHP_SAPI !== 'cli') {
+	http_response_code(403);
+	exit('CLI only.');
+}
 
 /*
 	功能：本程序用于将 xn21 转换到 xn4
@@ -36,9 +40,9 @@ include './xiunophp/xiunophp.php';
 
 $oldconf['db']['type'] = 'mysql';
 $oldconf['db']['mysql']['master']['tablepre'] = 'bbs_';
-$oldconf['db']['mysql']['user'] = 'ceshi2';
-$oldconf['db']['mysql']['password'] = 'ceshi2';
-$oldconf['db']['mysql']['name'] = 'ceshi2';
+$oldconf['db']['mysql']['user'] = getenv('OLD_DB_USER') ?: '';
+$oldconf['db']['mysql']['password'] = getenv('OLD_DB_PASS') ?: '';
+$oldconf['db']['mysql']['name'] = getenv('OLD_DB_NAME') ?: '';
 
 $db = db_new($conf['db']);
 $olddb = db_new($oldconf['db']);

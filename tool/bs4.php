@@ -1,4 +1,8 @@
 <?php
+if(PHP_SAPI !== 'cli') {
+	http_response_code(403);
+	exit('CLI only.');
+}
 
 // Ŀ¼
 function glob_recursive($pattern, $flags = 0) {
@@ -61,7 +65,7 @@ foreach ($files as $file) {
         $s = str_replace('m-t-sm', 'mt-2', $s);
         $s = str_replace('m-b-sm', 'mb-2', $s);
         $s = str_replace('m-x-sm', 'mx-2', $s);
-        $s = str_replace('m-x-sm', 'my-2', $s);
+        $s = str_replace('m-y-sm', 'my-2', $s);
 
        // $s = str_replace('m-1', 'm-3', $s);
         $s = str_replace('m-l-1', 'ml-3', $s);
@@ -86,7 +90,7 @@ foreach ($files as $file) {
         $s = str_replace('p-t-sp', 'pt-2', $s);
         $s = str_replace('p-b-sp', 'pb-2', $s);
         $s = str_replace('p-x-sp', 'px-2', $s);
-        $s = str_replace('p-x-sp', 'py-2', $s);
+        $s = str_replace('p-y-sp', 'py-2', $s);
 
        // $s = str_replace('p-1', 'p-3', $s);
         $s = str_replace('p-l-1', 'pl-3', $s);

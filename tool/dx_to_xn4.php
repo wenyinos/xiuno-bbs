@@ -1,4 +1,8 @@
 <?php
+if(PHP_SAPI !== 'cli') {
+	http_response_code(403);
+	exit('CLI only.');
+}
 
 /*
 	功能：本程序用于将 DiscuzX 转换到 xn4

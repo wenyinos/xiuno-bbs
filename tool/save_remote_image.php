@@ -1,4 +1,8 @@
 <?php
+if(PHP_SAPI !== 'cli') {
+	http_response_code(403);
+	exit('CLI only.');
+}
 
 /*
 	Xiuno BBS 4.0 本地化图片程序
@@ -58,6 +62,15 @@ while(1) {
 				$desturl = $attach_url.$filename;
 				$s2 = str_replace($url, $desturl, $s);
 				if($s != $s2) {
+					$url_parts = parse_url($url);
+					$scheme = isset($url_parts['scheme']) ? strtolower($url_parts['scheme']) : '';
+					$host = isset($url_parts['host']) ? $url_parts['host'] : '';
+					if(!in_array($scheme, array('http', 'https'), true) || $host === '') continue;
+					$resolved_ips = gethostbynamel($host);
+					if(empty($resolved_ips)) continue;
+					foreach($resolved_ips as $resolved_ip) {
+						if(!filter_var($resolved_ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) continue 2;
+					}
 					$imgdata = file_get_contents($url);
 					$filesize = strlen($imgdata);
 					if($filesize < 10) continue;
@@ -92,12 +105,6 @@ while(1) {
 	}
 	if(IN_CMD) {
 		function_exists('sleep') AND sleep(1);
-	} else {
-		if(empty($postlist)) {
-			echo '<h1>本地化完毕</h1>';
-		}
-		echo '<script>window.location.reload();</script>';
-		flush();
 	}
 }
 
