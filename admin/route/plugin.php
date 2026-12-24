@@ -130,6 +130,8 @@ if($action == 'local') {
 // 下载官方插件。 / download official plugin
 } elseif($action == 'download') {
 	
+	if($method != 'POST') message(-1, 'Method Error.');
+	
 	plugin_lock_start();
 	
 	$dir = param_word(2);
@@ -153,6 +155,8 @@ if($action == 'local') {
 	message(0, jump(lang('plugin_download_sucessfully', array('dir'=>$dir)), url("plugin-read-$dir"), 3));
 	
 } elseif($action == 'install') {
+	
+	if($method != 'POST') message(-1, 'Method Error.');
 	
 	plugin_lock_start();
 	
@@ -187,12 +191,17 @@ if($action == 'local') {
 		}
 	} else {
 		// 卸载掉同类插件
-		$suffix = substr($dir, strpos($dir, '_'));
-		foreach($plugins as $_dir => $_plugin) {
-			if($dir == $_dir) continue;
-			$_suffix = substr($_dir, strpos($_dir, '_'));
-			if($suffix == $_suffix) {
-				plugin_unstall($_dir);
+		$pos = strpos($dir, '_');
+		if($pos !== FALSE) {
+			$suffix = substr($dir, $pos);
+			foreach($plugins as $_dir => $_plugin) {
+				if($dir == $_dir) continue;
+				$_pos = strpos($_dir, '_');
+				if($_pos === FALSE) continue;
+				$_suffix = substr($_dir, $_pos);
+				if($suffix == $_suffix) {
+					plugin_unstall($_dir);
+				}
 			}
 		}
 	}
@@ -201,6 +210,8 @@ if($action == 'local') {
 	message(0, jump($msg, http_referer(), 3));
 	
 } elseif($action == 'unstall') {
+	
+	if($method != 'POST') message(-1, 'Method Error.');
 	
 	plugin_lock_start();
 	
@@ -232,6 +243,8 @@ if($action == 'local') {
 	
 } elseif($action == 'enable') {
 	
+	if($method != 'POST') message(-1, 'Method Error.');
+	
 	plugin_lock_start();
 	
 	$dir = param_word(2);
@@ -253,6 +266,8 @@ if($action == 'local') {
 	message(0, jump($msg, http_referer(), 1));
 	
 } elseif($action == 'disable') {
+	
+	if($method != 'POST') message(-1, 'Method Error.');
 	
 	plugin_lock_start();
 	
@@ -276,11 +291,13 @@ if($action == 'local') {
 	
 } elseif($action == 'upgrade') {
 	
+	if($method != 'POST') message(-1, 'Method Error.');
+	
 	plugin_lock_start();
 	
 	$dir = param_word(2);
 	plugin_check_exists($dir, FALSE);
-	$name = $plugins[$dir]['name'];
+	$name = isset($plugins[$dir]['name']) ? $plugins[$dir]['name'] : $dir;
 	
 	// 判断插件版本
 	$plugin = plugin_read_by_dir($dir);
@@ -410,27 +427,45 @@ function plugin_download_unzip($dir) {
 	//$arr['code'] != 0 AND message(-1, '服务端返回数据错误：'.$arr['message']);
 	
 	$zipfile = $conf['tmp_path'].'plugin_'.$dir.'.zip';
+	$extract_tmp = $conf['tmp_path'].'plugin_extract_'.$dir.'/';
 	$destpath = APP_PATH."plugin/";
 	file_put_contents($zipfile, $s);
 	
-	// 清理原来的钩子，防止叠加。
-	rmdir_recusive(APP_PATH."plugin/$dir/hook/", 1);
-	rmdir_recusive(APP_PATH."plugin/$dir/overwrite/", 1);
+	// 先解压至临时目录并校验 conf.json，通过后再替换目标 plugin/$dir/
+	is_dir($extract_tmp) && rmdir_recusive($extract_tmp);
+	xn_mkdir($extract_tmp, 0777, TRUE);
+	xn_unzip($zipfile, $extract_tmp);
 	
-	// 直接覆盖原来的 plugin 目录下的插件目录
-	xn_unzip($zipfile, $destpath);
-	//echo $zipfile; echo $destpath;exit;
-	//list($destpath, $wrapdir) = xn_zip_unwrap_path($destpath.$dir, $dir);
-	//empty($files) AND message(-1, lang('zip_data_error'));
-	//unlink($zipfile);
-	
-	// 检查配置文件
-	$conffile = "../plugin/$dir/conf.json";
-	!is_file($conffile) AND message(-1, 'conf.json '.lang('not_exists'));
+	// 检查临时目录中的配置文件
+	$tmp_plugin_dir = $extract_tmp.$dir;
+	$conffile = $tmp_plugin_dir.'/conf.json';
+	if(!is_dir($tmp_plugin_dir) || !is_file($conffile)) {
+		@unlink($zipfile);
+		rmdir_recusive($extract_tmp);
+		message(-1, 'conf.json '.lang('not_exists'));
+	}
 	$arr = xn_json_decode(file_get_contents($conffile));
-	empty($arr['name']) AND message(-1, 'conf.json '.lang('format_maybe_error'));
+	if(empty($arr['name'])) {
+		@unlink($zipfile);
+		rmdir_recusive($extract_tmp);
+		message(-1, 'conf.json '.lang('format_maybe_error'));
+	}
 	
-	!is_dir("../plugin/$dir") AND message(-1, lang('plugin_maybe_download_failed')." plugin/$dir");
+	// 校验通过，替换目标目录
+	$target_dir = $destpath.$dir;
+	if(is_dir($target_dir)) {
+		rmdir_recusive($target_dir);
+	}
+	if(!@rename($tmp_plugin_dir, $target_dir)) {
+		@unlink($zipfile);
+		rmdir_recusive($extract_tmp);
+		message(-1, lang('plugin_maybe_download_failed')." plugin/$dir");
+	}
+	
+	@unlink($zipfile);
+	rmdir_recusive($extract_tmp);
+	
+	!is_dir($target_dir) AND message(-1, lang('plugin_maybe_download_failed')." plugin/$dir");
 }
 
 function plugin_is_bought($dir) {
@@ -465,7 +500,7 @@ function plugin_order_buy_qrcode_url($siteid, $dir, $app_url = '') {
 	if(empty($s)) return xn_error(-1, lang('server_response_empty')); 
 	$arr = xn_json_decode($s);
 	if(empty($arr) || !isset($arr['code'])) {
-		return xn_error($arr['code'], $url.lang('plugin_return_data_error').$s);
+		return xn_error(-1, $url.lang('plugin_return_data_error').$s);
 	}
 	if($arr['code'] == 0) {
 		return $arr['message'];

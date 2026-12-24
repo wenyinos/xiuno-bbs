@@ -36,11 +36,12 @@ if(empty($action) || $action == 'list') {
 		// hook admin_group_list_post_start.php
 		
 		foreach ($gidarr as $k=>$v) {
+			$k = intval($k);
 			$arr = array(
 				'gid'=>$k,
-				'name'=>$namearr[$k],
-				'creditsfrom'=>$creditsfromarr[$k],
-				'creditsto'=>$creditstoarr[$k],
+				'name'=>array_value($namearr, $k, ''),
+				'creditsfrom'=>intval(array_value($creditsfromarr, $k, 0)),
+				'creditsto'=>intval(array_value($creditstoarr, $k, 0)),
 			);
 			if(!isset($grouplist[$k])) {
 				// 添加 / add
@@ -104,8 +105,8 @@ if(empty($action) || $action == 'list') {
 	} elseif($method == 'POST') {	
 		
 		$name = param('name');
-		$creditsfrom = param('creditsfrom');
-		$creditsto = param('creditsto');
+		$creditsfrom = intval(param('creditsfrom', 0));
+		$creditsto = intval(param('creditsto', 0));
 		$allowread = param('allowread', 0);
 		$allowthread = param('allowthread', 0);
 		$allowpost = param('allowpost', 0);

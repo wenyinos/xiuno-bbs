@@ -21,14 +21,26 @@ if($action == 'login') {
 	} else if($method == 'POST') {
 
 		// hook admin_index_login_post_start.php
+
+		$fail = isset($_SESSION['admin_login_fail']) && is_array($_SESSION['admin_login_fail']) ? $_SESSION['admin_login_fail'] : array('count' => 0, 'time' => 0);
+		if($fail['count'] >= 5 && ($time - $fail['time']) < 900) {
+			message('password', '登录失败次数过多，请 15 分钟后再试。');
+		}
+		if($fail['count'] >= 5 && ($time - $fail['time']) >= 900) {
+			$fail = array('count' => 0, 'time' => 0);
+		}
 		
 		$password = param('password');
 
 		if(md5($password.$user['salt']) != $user['password']) {
-			xn_log('password error. uid:'.$user['uid'].' - ******'.substr($password, -6), 'admin_login_error');
+			$fail['count']++;
+			$fail['time'] = $time;
+			$_SESSION['admin_login_fail'] = $fail;
+			xn_log('password error. uid:'.$user['uid'], 'admin_login_error');
 			message('password', lang('password_incorrect'));
 		}
 
+		unset($_SESSION['admin_login_fail']);
 		admin_token_set();
 
 		xn_log('login successed. uid:'.$user['uid'], 'admin_login');
@@ -42,6 +54,10 @@ if($action == 'login') {
 } elseif ($action == 'logout') {
 
 	// hook admin_index_logout_start.php
+
+	if($method != 'POST' && !admin_check_same_origin()) {
+		message(-1, 'Illegal request origin (CSRF check failed).');
+	}
 	
 	admin_token_clean();
 	
@@ -49,6 +65,10 @@ if($action == 'login') {
 
 } elseif ($action == 'phpinfo') {
 	
+	if(DEBUG <= 0) {
+		http_403();
+		message(-1, 'Disabled in production mode');
+	}
 	unset($_SERVER['conf']);
 	unset($_SERVER['db']);
 	unset($_SERVER['cache']);
@@ -64,6 +84,7 @@ if($action == 'login') {
 	$info = array();
 	$info['disable_functions'] = ini_get('disable_functions');
 	$info['allow_url_fopen'] = ini_get('allow_url_fopen') ? lang('yes') : lang('no');
+	$info['safe_mode'] = 'Off';
 	empty($info['disable_functions']) && $info['disable_functions'] = lang('none');
 	$info['upload_max_filesize'] = ini_get('upload_max_filesize');
 	$info['post_max_size'] = ini_get('post_max_size');
@@ -93,17 +114,7 @@ if($action == 'login') {
 // hook admin_index_end.php
 
 function get_last_version($stat) {
-	global $conf, $time;
-	$last_version = kv_get('last_version');
-	if($time - $last_version > 86400) {
-		kv_set('last_version', $time);
-		$sitename = urlencode($conf['sitename']);
-		$sitedomain = urlencode(http_url_path());
-		$version = urlencode($conf['version']);
-		return '<script src="http://custom.xiuno.com/version.htm?sitename='.$sitename.'&sitedomain='.$sitedomain.'&users='.$stat['users'].'&threads='.$stat['threads'].'&posts='.$stat['posts'].'&version='.$version.'"></script>';
-	} else {
-		return '';
-	}
+	return '';
 }
 
 ?>

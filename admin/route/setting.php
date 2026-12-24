@@ -35,12 +35,14 @@ if($action == 'base') {
 		
 		$sitebrief = param('sitebrief', '', FALSE);
 		// 白名单净化：防 script 注入（sitebrief 前台不转义输出）
-		$sitebrief = preg_replace('#\son\w+\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s>]+)|(javascript|vbscript|data)\s*:#is', '', strip_tags($sitebrief, '<br><b><strong><i><em><u><p><a><span>'));
+		$sitebrief = xn_sitebrief_safe($sitebrief);
 		$sitename = param('sitename', '', FALSE);
-		$runlevel = param('runlevel', 0);
-		$user_create_email_on = param('user_create_email_on', 0);
-		$user_resetpw_on = param('user_resetpw_on', 0);
+		$runlevel = intval(param('runlevel', 0));
+		if($runlevel < 0 || $runlevel > 5) $runlevel = 0;
+		$user_create_email_on = param('user_create_email_on', 0) ? 1 : 0;
+		$user_resetpw_on = param('user_resetpw_on', 0) ? 1 : 0;
 		$_lang = param('lang');
+		if(!in_array($_lang, array('zh-cn', 'zh-tw', 'en-us'), TRUE)) $_lang = $conf['lang'];
 		
 		// hook admin_setting_base_post_start.php
 		
@@ -98,7 +100,7 @@ if($action == 'base') {
 			);
 		}
 		$r = file_put_contents_try(APP_PATH.'conf/smtp.conf.php', "<?php\r\nreturn ".var_export($smtplist,true).";\r\n?>");
-		!$r AND message(-1, lang('conf/smtp.conf.php', array('file'=>'conf/smtp.conf.php')));
+		!$r AND message(-1, lang('write_to_file_failed', array('file'=>'conf/smtp.conf.php')));
 		
 		// hook admin_setting_smtp_post_end.php
 		

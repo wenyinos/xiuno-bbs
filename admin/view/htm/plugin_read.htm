@@ -10,23 +10,23 @@
 			<div class="card-body">
 				<div class="media">
 					<div>
-						<img src="<?php echo $plugin['icon_url']; ?>" width="54" height="54" class="mr-3" />
+						<img src="<?php echo htmlspecialchars(array_value($plugin, 'icon_url'), ENT_QUOTES, 'UTF-8'); ?>" width="54" height="54" class="mr-3" />
 					</div>
 					<div class="media-body">
-						<h4><?php echo $plugin['name']; ?> v<?php echo $plugin['version']; ?></h4>
-						<p><?php echo $plugin['brief']; ?></p>
+						<h4><?php echo htmlspecialchars(array_value($plugin, 'name'), ENT_QUOTES, 'UTF-8'); ?> v<?php echo htmlspecialchars(array_value($plugin, 'version'), ENT_QUOTES, 'UTF-8'); ?></h4>
+						<p><?php echo htmlspecialchars(array_value($plugin, 'brief'), ENT_QUOTES, 'UTF-8'); ?></p>
 					</div>
 				</div>
 				<hr />
 				<div class="row line-height-3">
 					<div class="col-md-6">
 						<span class="text-muted"><?php echo lang('plugin_dir');?></span>：
-						<?php echo $dir; ?>
+						<?php echo htmlspecialchars($dir, ENT_QUOTES, 'UTF-8'); ?>
 					</div>
 					
 					<div class="col-md-6">
 						<span class="text-muted"><?php echo lang('plugin_bbs_version');?></span>：
-						<?php echo $plugin['bbs_version']; ?>
+						<?php echo htmlspecialchars(array_value($plugin, 'bbs_version'), ENT_QUOTES, 'UTF-8'); ?>
 					</div>
 					
 					<?php if(!empty($plugin['pluginid'])) { ?>
@@ -69,7 +69,7 @@
 				
 				<?php if($errmsg) { ?>
 				<div class="alert alert-primary">
-					<?php echo $errmsg; ?>
+					<?php echo htmlspecialchars($errmsg, ENT_QUOTES, 'UTF-8'); ?>
 				</div>
 				<?php } ?>
 				
@@ -88,39 +88,38 @@
 				<hr />			
 				<div class="row">
 					<div class="col-12" style="text-align: center;">
-						<img alt="<?php echo lang('plugin_wechat_qrcode_pay');?>" src="http://paysdk.weixin.qq.com/example/qrcode.php?data=<?php echo urlencode($url);?>" style="width:150px; height:150px;"/>
-						<br><?php echo lang('plugin_wechat_qrcode_pay');?>
-						<br><span class="price"><?php echo $plugin['official']['price']; ?>元</span>
+						<p><?php echo lang('plugin_wechat_qrcode_pay');?>（请前往官方页面扫码支付）</p>
+						<br><span class="price"><?php echo htmlspecialchars(isset($plugin['official']['price']) ? $plugin['official']['price'] : 0, ENT_QUOTES, 'UTF-8'); ?>元</span>
 					</div>
 				</div>
 				<?php } ?>
 				<p class="text-center">
 					<?php if($download_url && !$islocal) { ?>
-						<a role="button" class="btn btn-primary download" href="<?php echo $download_url; ?>"><?php echo lang('download');?></a>
+						<a role="button" class="btn btn-primary download plugin-post-action" href="<?php echo $download_url; ?>"><?php echo lang('download');?></a>
 					<?php } ?>
 					
-					<?php if($plugin['setting_url']) { ?>
+					<?php if(!empty($plugin['setting_url'])) { ?>
 					<a role="button" class="btn btn-primary setting" href="<?php echo url("plugin-setting-$dir"); ?>"><?php echo lang('setting');?></a>
 					<?php } ?>
 					
-					<?php if($islocal && !$plugin['installed']) { ?>
-					<a role="button" class="btn btn-primary install" href="<?php echo url("plugin-install-$dir"); ?>"><?php echo lang('install');?></a>
+					<?php if($islocal && empty($plugin['installed'])) { ?>
+					<a role="button" class="btn btn-primary install plugin-post-action" href="<?php echo url("plugin-install-$dir"); ?>"><?php echo lang('install');?></a>
 					<?php } ?>
 					
-					<?php if($plugin['installed'] && $plugin['enable']) { ?>
-					<a role="button" class="btn btn-secondary disable" href="<?php echo url("plugin-disable-$dir"); ?>"><?php echo lang('disable');?></a>
+					<?php if(!empty($plugin['installed']) && !empty($plugin['enable'])) { ?>
+					<a role="button" class="btn btn-secondary disable plugin-post-action" href="<?php echo url("plugin-disable-$dir"); ?>"><?php echo lang('disable');?></a>
 					<?php } ?>
 					
-					<?php if($plugin['installed'] && !$plugin['enable']) { ?>
-					<a role="button" class="btn btn-secondary enable" href="<?php echo url("plugin-enable-$dir"); ?>"><?php echo lang('enable');?></a>
+					<?php if(!empty($plugin['installed']) && empty($plugin['enable'])) { ?>
+					<a role="button" class="btn btn-secondary enable plugin-post-action" href="<?php echo url("plugin-enable-$dir"); ?>"><?php echo lang('enable');?></a>
 					<?php } ?>
 					
-					<?php if($plugin['installed']) { ?>
-					<a role="button" class="btn btn-danger unstall confirm" data-confirm-text="<?php echo lang('plugin_unstall_confirm_tips', array('name'=>$plugin['name']));?>" href="<?php echo url("plugin-unstall-$dir"); ?>"><?php echo lang('unstall');?></a>
+					<?php if(!empty($plugin['installed'])) { ?>
+					<a role="button" class="btn btn-danger unstall plugin-post-action" data-confirm-text="<?php echo htmlspecialchars(lang('plugin_unstall_confirm_tips', array('name'=>array_value($plugin, 'name'))), ENT_QUOTES, 'UTF-8');?>" href="<?php echo url("plugin-unstall-$dir"); ?>"><?php echo lang('unstall');?></a>
 					<?php } ?>
 					
-					<?php if($plugin['have_upgrade']) { ?>
-					<a role="button" class="btn btn-primary upgrade" href="<?php echo url("plugin-upgrade-$dir"); ?>"><?php echo lang('update');?></a>
+					<?php if(!empty($plugin['have_upgrade'])) { ?>
+					<a role="button" class="btn btn-primary upgrade plugin-post-action" href="<?php echo url("plugin-upgrade-$dir"); ?>"><?php echo lang('update');?></a>
 					<?php } ?>
 					
 				</p>
@@ -136,17 +135,39 @@
 
 <script>
 $('#nav li.nav-item-plugin').addClass('active');
+$(document).on('click', 'a.plugin-post-action', function() {
+	var jthis = $(this);
+	var confirm_text = jthis.data('confirm-text');
+	if(confirm_text && !window.confirm(confirm_text)) {
+		return false;
+	}
+	$.xpost(jthis.attr('href'), {}, function(code, message) {
+		if(code == 0) {
+			$.alert(message);
+			setTimeout(function() { window.location.reload(); }, 1000);
+		} else {
+			$.alert(message);
+		}
+	});
+	return false;
+});
 
 <?php if(!empty($plugin['pluginid']) && !empty($url)) { ?>
 
 // 定时查询 plugin.xiuno.com ，如果支付成功，则跳转到下载。
-var dir = '<?php echo $dir;?>';
+var dir = <?php echo xn_json_encode($dir);?>;
 var t = setInterval(function() {
 	$.xget(xn.url('plugin-is_bought-'+dir), function(code, message) {
 		if(code == 0) {
 			// 支付成功，跳转到下载。
 			clearInterval(t);
-			window.location = xn.url('plugin-download-'+dir);
+			$.xpost(xn.url('plugin-download-'+dir), {}, function(dcode, dmsg) {
+				if(dcode == 0) {
+					window.location.reload();
+				} else {
+					$.alert(dmsg);
+				}
+			});
 		}
 	});
 }, 5000);

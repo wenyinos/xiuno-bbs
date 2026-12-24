@@ -52,15 +52,34 @@ if(empty($action) || $action == 'list') {
 			}
 			// icon
 			if(!empty($iconarr[$k])) {
-				
+				if(!ctype_digit((string)$k) || intval($k) <= 0) {
+					message(-1, lang('forum_not_exists'));
+				}
+				$fid_safe = intval($k);
 				$s = array_value($iconarr, $k);
-				$data = substr($s, strpos($s, ',') + 1);
-				$data = base64_decode($data);
-				
-				$iconfile = "../upload/forum/$k.png";
-				file_put_contents($iconfile, $data);
-				
-				forum_update($k, array('icon'=>$time));
+				$comma_pos = strpos($s, ',');
+				$data = $comma_pos !== FALSE ? substr($s, $comma_pos + 1) : $s;
+				$data = base64_decode($data, TRUE);
+				if($data === FALSE || strlen($data) === 0 || strlen($data) > 512000) {
+					message(-1, 'Invalid icon image or file too large (max 500KB).');
+				}
+				$img_info = @getimagesizefromstring($data);
+				if($img_info === FALSE || !in_array($img_info[2], array(IMAGETYPE_PNG, IMAGETYPE_JPEG, IMAGETYPE_GIF, IMAGETYPE_BMP), TRUE)) {
+					message(-1, 'Invalid icon image format.');
+				}
+				$src_im = @imagecreatefromstring($data);
+				if($src_im === FALSE) {
+					message(-1, 'Failed to decode icon image.');
+				}
+				$iconfile = "../upload/forum/$fid_safe.png";
+				$saved = imagepng($src_im, $iconfile);
+				if(PHP_VERSION_ID < 80000) {
+					imagedestroy($src_im);
+				}
+				if(!$saved) {
+					message(-1, 'Failed to save icon image.');
+				}
+				forum_update($fid_safe, array('icon'=>$time));
 			}
 			
 			// hook admin_forum_list_post_loop_end.php
@@ -107,7 +126,7 @@ if(empty($action) || $action == 'list') {
 			}
 		} else {
 			foreach($accesslist as &$access) {
-				$access['name'] = $grouplist[$access['gid']]['name']; // 字段名相同，直接覆盖。 / same field, directly overwrite
+				$access['name'] = isset($grouplist[$access['gid']]['name']) ? $grouplist[$access['gid']]['name'] : ''; // 字段名相同，直接覆盖。 / same field, directly overwrite
 			}
 		}
 		array_htmlspecialchars($_forum);
@@ -182,29 +201,11 @@ if(empty($action) || $action == 'list') {
 // 废弃
 } elseif($action == 'getname') {
 	
-	$uids = xn_urldecode(param(2));
-	$arr = explode(',', $uids);
-	$names = array();
-	$err = '';
-	
-	// hook admin_forum_getname_start.php
-	
-	foreach($arr as $_uid) {
-		$_uid = intval($_uid);
-		if(empty($_uid)) continue;
-		$_user = user_read($_uid);
-		if(empty($_user)) { $err .= lang('item_not_exists', array('item'=>$_uid)); continue; }
-		if($_user['gid'] > 4) { $err .= lang('item_not_moderator', array('item'=>$_uid));  continue; }
-		$names[] = $_user['username'];
-	}
-	$s = implode(',', $names);
-	$err AND message(-1, $err);
-	
-	// hook admin_forum_getname_end.php
-	
-	message(0, $s);
+	message(-1, 'deprecated');
 	
 } elseif($action == 'delete') {
+	
+	if($method != 'POST') message(-1, 'Method Error.');
 	
 	$_fid = param(2, 0);
 	$_forum = forum_read($_fid);

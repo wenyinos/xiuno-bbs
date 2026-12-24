@@ -64,8 +64,8 @@ if(empty($action) || $action == 'list') {
 	$cond['keyword'] = param('keyword');
 	$cond['page'] = param('page', 1);
 	
-	$page = $cond['page'];
-	$threads = $cond['fid'] ? $forumlist[$fid]['threads'] : $runtime['threads'];
+	$page = max(1, intval($cond['page']));
+	$threads = $cond['fid'] ? (isset($forumlist[$fid]['threads']) ? $forumlist[$fid]['threads'] : 0) : $runtime['threads'];
 	$totalpage = ceil($threads / $pagesize);
 	$threadlist = thread_find_by_fid($fid, $page, $pagesize);
 	
@@ -92,13 +92,15 @@ if(empty($action) || $action == 'list') {
 	
 // 操作
 } elseif($action == 'operation') {
+	
+	if($method != 'POST') message(-1, 'Method Error.');
 		
 	$queueid = _SESSION('thread_find_queueid');
 	empty($queueid) AND message(-1, lang('thread_queue_not_exists'));
 	
 	$op = param(2);
 	$tids = array();
-	for($i = 0; $i <= $pagesize; $i++) {
+	for($i = 0; $i < $pagesize; $i++) {
 		$tid = queue_pop($queueid);
 		if(!$tid) {
 			//queue_destory($queueid);

@@ -56,8 +56,9 @@
 <script>
 
 // 模板初始化
-var maxrowid = Math.max(xn.array_keys(smtplist));
-var smtplist = <?php echo xn_json_encode($smtplist);?>;
+var smtplist = <?php echo json_encode($smtplist, JSON_HEX_TAG | JSON_HEX_AMP);?>;
+var smtpkeys = xn.array_keys(smtplist);
+var maxrowid = smtpkeys.length ? Math.max.apply(null, smtpkeys) : 0;
 var jsmtp_tpl = $('#smtp_tpl');
 var jsmtp_body = $('#smtp_body');
 var tpl = jsmtp_tpl.text();

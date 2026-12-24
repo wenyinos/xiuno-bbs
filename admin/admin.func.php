@@ -21,7 +21,7 @@ function admin_token_check() {
 	} else {
 		$s = xn_decrypt($admin_token, $key);
 		if(empty($s)) {
-			setcookie('bbs_admin_token', '', 0, '', '', '', TRUE);
+			setcookie('bbs_admin_token', '', array('expires' => 0, 'path' => $conf['cookie_path'], 'httponly' => true, 'samesite' => 'Lax', 'secure' => user_is_https()));
 			//message(-1, lang('admin_token_error'));
 			message(-1, lang('admin_token_expiry'));
 		}
@@ -30,8 +30,8 @@ function admin_token_check() {
 		// 后台超过 3600 自动退出。
 		// Background / more than 3600 automatic withdrawal.
 		//if($_ip != $longip || $time - $_time > 3600) {
-		if((XN_ADMIN_BIND_IP && $_ip != $longip || !XN_ADMIN_BIND_IP) && $time - $_time > 3600) {
-			setcookie('bbs_admin_token', '', 0, '', '', '', TRUE);
+		if((XN_ADMIN_BIND_IP && $_ip != $longip) || ($time - $_time > 3600)) {
+			setcookie('bbs_admin_token', '', array('expires' => 0, 'path' => $conf['cookie_path'], 'httponly' => true, 'samesite' => 'Lax', 'secure' => user_is_https()));
 			message(-1, lang('admin_token_expiry'));
 		}
 		
@@ -56,16 +56,37 @@ function admin_token_set() {
 	$s = "$longip	$time";
 	
 	$admin_token = xn_encrypt($s, $key);
-	setcookie('bbs_admin_token', $admin_token, $time + 3600, '',  '', 0, TRUE);
+	setcookie('bbs_admin_token', $admin_token, array('expires' => $time + 3600, 'path' => $conf['cookie_path'], 'httponly' => true, 'samesite' => 'Lax', 'secure' => user_is_https()));
 	
 	// hook admin_token_set_end.php
 }
 
 function admin_token_clean() {
-	global $time;
-	setcookie('bbs_admin_token', '', $time - 86400, '', '', 0, TRUE);
+	global $time, $conf;
+	setcookie('bbs_admin_token', '', array('expires' => $time - 86400, 'path' => $conf['cookie_path'], 'httponly' => true, 'samesite' => 'Lax', 'secure' => user_is_https()));
 	
 	// hook admin_token_clean_start.php
+}
+
+// 后台同源 CSRF 校验（支持非标准端口，Origin/Referer 均缺失时默认拒绝）
+function admin_check_same_origin() {
+	$origin = _SERVER('HTTP_ORIGIN');
+	$referer = _SERVER('HTTP_REFERER');
+	$host = strtolower((string)_SERVER('HTTP_HOST'));
+	$source = $origin !== NULL && $origin !== '' ? $origin : ($referer !== NULL && $referer !== '' ? $referer : '');
+	if($source === '' || $host === '') {
+		return FALSE;
+	}
+	$parsed_host = parse_url($source, PHP_URL_HOST);
+	if(!is_string($parsed_host) || $parsed_host === '') {
+		return FALSE;
+	}
+	$parsed_port = parse_url($source, PHP_URL_PORT);
+	$normalized = strtolower($parsed_host);
+	if($parsed_port !== NULL && $parsed_port != 80 && $parsed_port != 443) {
+		$normalized .= ':'.$parsed_port;
+	}
+	return $normalized === $host;
 }
 
 // bootstrap style

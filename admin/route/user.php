@@ -63,13 +63,15 @@ if(empty($action) || $action == 'list') {
 		$email = param('email');
 		$username = param('username');
 		$password = param('password');
-		$_gid = param('_gid');
+		$_gid = intval(param('_gid', 0));
 		
 		// hook admin_user_create_post_start.php
 		
 		empty($email) AND message('email', lang('please_input_email'));
 		$email AND !is_email($email, $err) AND message('email', $err);
+		empty($username) AND message('username', lang('please_input_username'));
 		$username AND !is_username($username, $err) AND message('username', $err);
+		!isset($grouplist[$_gid]) AND message('_gid', lang('group_not_exists'));
 
 		$_user = user_read_by_email($email);
 		$_user AND message('email', lang('email_is_in_use'));
@@ -109,6 +111,7 @@ if(empty($action) || $action == 'list') {
 		$header['mobile_title'] = lang('user_edit');
 		
 		$_user = user_read($_uid);
+		empty($_user) AND message(-1, lang('user_not_exists'));
 		
 		$input['email'] = form_text('email', $_user['email']);
 		$input['username'] = form_text('username', $_user['username']);
@@ -125,14 +128,16 @@ if(empty($action) || $action == 'list') {
 		$email = param('email');
 		$username = param('username');
 		$password = param('password');
-		$_gid = param('_gid');
+		$_gid = intval(param('_gid', 0));
 		
 		// hook admin_user_update_post_start.php
 		
 		$old = user_read($_uid);
 		empty($old) AND message('username', lang('uid_not_exists'));
 		
-		$email AND !is_email($email, $err) AND message(2, $err);
+		$email AND !is_email($email, $err) AND message('email', $err);
+		$username AND !is_username($username, $err) AND message('username', $err);
+		!isset($grouplist[$_gid]) AND message('_gid', lang('group_not_exists'));
 		if($email AND $old['email'] != $email) {
 			$_user = user_read_by_email($email);
 			$_user AND $_user['uid'] != $_uid AND message('email', lang('email_already_exists'));
@@ -175,7 +180,7 @@ if(empty($action) || $action == 'list') {
 	
 	$_user = user_read($_uid);
 	empty($_user) AND message(-1, lang('user_not_exists'));
-	($_user['gid'] == 1) AND message(-1, 'admin_cant_be_deleted');
+	($_user['gid'] == 1) AND message(-1, lang('admin_cant_be_deleted'));
 
 	$r = user_delete($_uid);
 	$r === FALSE AND message(-1, lang('delete_failed'));
