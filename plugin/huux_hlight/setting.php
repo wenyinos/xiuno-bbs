@@ -19,11 +19,15 @@ if($method == 'GET') {
 		
 } else {
 
-	    for ($i=1; $i < 6 ; $i++) { 
-		    $setting['hlight_s'.$i.'c'] = param('hlight_s'.$i.'c', '', FALSE);
-		    $setting['hlight_s'.$i.'w'] = param('hlight_s'.$i.'w', '', FALSE);		
-		    $setting['hlight_s'.$i.'n'] = param('hlight_s'.$i.'n', '', FALSE);		
-		}
+	$weight_allow = array('normal', '300', '400', '600', '700', 'bold');
+	for ($i=1; $i < 6 ; $i++) {
+		$color = trim(param('hlight_s'.$i.'c', '', FALSE));
+		$weight = trim(param('hlight_s'.$i.'w', '', FALSE));
+		$name = param('hlight_s'.$i.'n', '', FALSE);
+		$setting['hlight_s'.$i.'c'] = preg_match('/^#[0-9a-fA-F]{3,8}$/', $color) ? $color : '';
+		$setting['hlight_s'.$i.'w'] = in_array($weight, $weight_allow, TRUE) ? $weight : 'normal';
+		$setting['hlight_s'.$i.'n'] = htmlspecialchars($name, ENT_QUOTES, 'UTF-8');
+	}
 
 		$setting['hlight_n_io'] = param('hlight_n_io', 0);
 	    setting_set('huux_hlight', $setting); 

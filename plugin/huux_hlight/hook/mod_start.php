@@ -6,7 +6,8 @@ if($action == 'hlight') {
 	$arr = explode('_', $tids);
 	$tidarr = param_force($arr, array(0));
 	empty($tidarr) AND message(-1, lang('please_choose_thread'));
-	$hlight = param('hlight');
+	$hlight = intval(param('hlight', 0));
+	if($hlight < 0 || $hlight > 5) $hlight = 0;
 
 	$threadlist = thread_find_by_tids($tidarr);
 	foreach($threadlist as &$thread) {

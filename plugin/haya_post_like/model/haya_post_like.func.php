@@ -1,5 +1,7 @@
 <?php
 
+!defined('DEBUG') AND exit('Access Denied.');
+
 function haya_post_like_create($arr) {
 	$r = db_create('post_like', $arr);
 	return $r;

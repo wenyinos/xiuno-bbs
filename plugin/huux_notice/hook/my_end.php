@@ -36,6 +36,7 @@ elseif($action == 'notice') {
            	// 设置已读
 			$nid = param('nid');
 			$notice = notice__read($nid);
+			empty($notice) AND message(-1, lang('notice_my_error'));
 			$notice['isread'] == 1 AND message(-1, lang('notice_my_update_readed'));
 			$notice['recvuid'] != $uid AND message(-1, lang('notice_my_error'));
 
@@ -48,6 +49,7 @@ elseif($action == 'notice') {
 			// 单条删除
 			$nid = param('nid');
 			$notice = notice__read($nid);
+			empty($notice) AND message(-1, lang('notice_my_error'));
 			$notice['recvuid'] != $uid AND message(-1, lang('notice_my_error'));
 
 			$r = notice_delete($nid);

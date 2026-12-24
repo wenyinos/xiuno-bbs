@@ -13,15 +13,15 @@ $tablepre = $db->tablepre;
 
 // 帖子点赞
 $sql = "
-CREATE TABLE {$tablepre}post_like (
+CREATE TABLE IF NOT EXISTS {$tablepre}post_like (
 	`tid` int(11) NOT NULL DEFAULT '0' COMMENT '帖子ID',
 	`pid` int(11) NOT NULL DEFAULT '0' COMMENT '回帖ID',
 	`uid` int(11) NOT NULL DEFAULT '0' COMMENT '用户ID',
 	`create_date` int(10) NULL DEFAULT '0' COMMENT '添加时间',
 	`create_ip` int(10) NULL DEFAULT '0' COMMENT '添加IP',
 	KEY `tid_uid` (`tid`, `uid`),
-	KEY `pid_uid` (`pid`, `uid`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8;
+	UNIQUE KEY `pid_uid` (`pid`, `uid`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 ";
 $r = db_exec($sql);
 

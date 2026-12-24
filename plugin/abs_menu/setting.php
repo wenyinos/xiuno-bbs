@@ -26,6 +26,13 @@ $maxid = 0;
  * @var string $selected_menu 当前编辑的菜单ID
  */
 $selected_menu = param('selected_menu', '');
+if (!empty($selected_menu)) {
+	$valid_menus = is_array($xn_nav_menus) && array_key_exists($selected_menu, $xn_nav_menus);
+	$valid_slots = isset($abs_nav_menus_slots) && is_array($abs_nav_menus_slots) && array_key_exists($selected_menu, $abs_nav_menus_slots) && $selected_menu !== '_none';
+	if (!$valid_menus && !$valid_slots) {
+		$selected_menu = '';
+	}
+}
 
 
 $action = param('action', '');
@@ -72,7 +79,7 @@ if ($method == 'GET') {
 		}
 	} elseif (param(3, '') === 'import') {
 		$r = '<form action="' . url('plugin-setting-abs_menu-import') . '" method="post">'
-			. '<input type="hidden" name="selected_menu" value="' . $selected_menu . '">'
+			. '<input type="hidden" name="selected_menu" value="' . htmlspecialchars($selected_menu, ENT_QUOTES, 'UTF-8') . '">'
 			. '<label for="new_menu_data">' . lang('paste the menu data here') . '</label>'
 			. form_textarea('new_menu_data', '')
 			. '<button type="submit" class="btn btn-primary btn-block mt-3">' . lang('menu_import') . '</button>'

@@ -15,7 +15,7 @@ function post_find_by_uid($uid, $page = 1, $pagesize = 50) {
 		$post['filelist'] = array();
 		$post['floor'] = 0; // 默认
 		$thread = thread_read_cache($post['tid']);
-		$post['subject'] = $thread['subject'];
+		$post['subject'] = empty($thread) ? '' : $thread['subject'];
 		// 干掉主题帖
 		if($post['isfirst']) {
 			//unset($postlist[$k]);

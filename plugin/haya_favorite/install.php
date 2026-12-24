@@ -12,20 +12,15 @@
 $tablepre = $db->tablepre;
 
 $sql = "
-DROP TABLE IF EXISTS {$tablepre}haya_favorite;
-";
-$r = db_exec($sql);
-
-$sql = "
-CREATE TABLE {$tablepre}haya_favorite (
+CREATE TABLE IF NOT EXISTS {$tablepre}haya_favorite (
 	`tid` int(11) NOT NULL COMMENT '帖子ID',
 	`uid` int(11) NOT NULL COMMENT '用户ID',
 	`create_date` int(10) NULL DEFAULT '0' COMMENT '添加时间',
 	`create_ip` int(10) NULL DEFAULT '0' COMMENT '添加IP',
 	KEY `tid` (`tid`),
 	KEY `uid` (`uid`),
-	KEY `tid_uid` (`tid`, `uid`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8;
+	UNIQUE KEY `tid_uid` (`tid`, `uid`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 ";
 $r = db_exec($sql);
 

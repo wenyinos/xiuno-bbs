@@ -1,5 +1,7 @@
 <?php
 
+!defined('DEBUG') AND exit('Access Denied.');
+
 /**
  * 帖子收藏 函数文件
  */
@@ -31,16 +33,21 @@ function haya_favorite_find(
 	$page = 1, 
 	$pagesize = 20
 ) {
+	global $gid;
 	$favorites = db_find('haya_favorite', $cond, $orderby, $page, $pagesize);
 	
 	if (!empty($favorites)) {
-		foreach ($favorites as & $favorite) {
+		foreach ($favorites as $k => $favorite) {
+			$thread = thread_read($favorite['tid']);
+			if (empty($thread) || !forum_access_user($thread['fid'], $gid, 'allowread')) {
+				unset($favorites[$k]);
+				continue;
+			}
 			$favorite['favorite_uid'] = $favorite['uid'];
 			$favorite['favorite_tid'] = $favorite['tid'];
 			$favorite['favorite_create_date'] = $favorite['create_date'];
 			$favorite['favorite_create_ip'] = $favorite['create_ip'];
-			$thread = thread_read($favorite['tid']);
-			$favorite = array_merge($favorite, $thread);
+			$favorites[$k] = array_merge($favorite, $thread);
 		}
 	}	
 	

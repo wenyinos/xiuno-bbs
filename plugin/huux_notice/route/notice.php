@@ -21,6 +21,7 @@ if($action == 'create') {
 	} else {
 		
 		$message = param('message', '', FALSE);
+		$message = xn_html_safe($message);
 		$recvuid = param('recvuid', 0);
 
 		// 检查内容和接收人是否为空

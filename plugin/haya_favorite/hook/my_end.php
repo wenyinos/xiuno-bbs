@@ -34,6 +34,9 @@ elseif ($action == 'favorite') {
 
 		$thread = thread_read($tid);
 		empty($thread) AND message(0, lang('thread_not_exists'));
+		if (!forum_access_user($thread['fid'], $gid, 'allowread')) {
+			message(0, lang('user_group_insufficient_privilege'));
+		}
 		$haya_check_favorite = haya_favorite_find_by_uid_and_tid($uid, $tid);
 		
 		$haya_favorite_user_favorite_count = isset($haya_favorite_config['user_favorite_count']) ? intval($haya_favorite_config['user_favorite_count']) : 20;
@@ -47,12 +50,16 @@ elseif ($action == 'favorite') {
 				message(0, lang('haya_favorite_user_have_favorite_tip'));
 			}
 			
-			haya_favorite_create(array(
+			$r = haya_favorite_create(array(
 				'tid' => $tid, 
 				'uid' => $user['uid'],
 				'create_date' => time(),
 				'create_ip' => $longip,
 			));
+			
+			if ($r === FALSE) {
+				message(0, lang('haya_favorite_user_have_favorite_tip'));
+			}
 			
 			haya_favorite_thread_user_favorites($tid, 1);
 			

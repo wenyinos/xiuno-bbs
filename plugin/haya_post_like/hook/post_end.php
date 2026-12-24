@@ -17,6 +17,9 @@ elseif ($action == 'post_like') {
 
 		$post = post_read($pid);
 		empty($post) AND message(0, lang('post_not_exists'));
+		if (!forum_access_user($post['fid'], $gid, 'allowread')) {
+			message(0, lang('user_group_insufficient_privilege'));
+		}
 
 		if ($post['isfirst'] == 1) {
 			if (isset($haya_post_like_config['open_thread'])
@@ -42,13 +45,17 @@ elseif ($action == 'post_like') {
 				message(0, lang('haya_post_like_user_has_like_tip'));
 			}
 			
-			haya_post_like_create(array(
+			$r = haya_post_like_create(array(
 				'tid' => $post['tid'], 
 				'pid' => $pid, 
 				'uid' => $user['uid'],
 				'create_date' => time(),
 				'create_ip' => $longip,
 			));
+			
+			if ($r === FALSE) {
+				message(0, lang('haya_post_like_user_has_like_tip'));
+			}
 			
 			haya_post_like_loves($pid, 1);
 			

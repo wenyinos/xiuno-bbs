@@ -19,7 +19,7 @@ if($method == 'GET') {
 	
 } else {
 
-	$limit = param('limit');
+	$limit = max(0, intval(param('limit', 0)));
 	
 	setting_set('nav_link_limit', $limit);
 	

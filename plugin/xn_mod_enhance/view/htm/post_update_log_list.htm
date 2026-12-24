@@ -14,7 +14,7 @@
 				<span class="ml-2"><?php echo $arr['reason'];?></span>
 				<a href="<?php echo url("post-update_log_read-$arr[logid]");?>" class="ml-2 update_log_history" target="_blank"><span class="icon-clock-o ml-2"> 查看历史</span></a>
 				
-				<?php if($gid < 4 && $gid > 0) { ?>
+				<?php if($gid > 0 && $gid <= 5) { ?>
 				<a href="<?php echo url("post-update_log_delete-$arr[logid]");?>" class="icon-remove ml-4 update_log_delete text-danger"> <?php echo lang('delete');?></a>
 				<?php } ?>
 				

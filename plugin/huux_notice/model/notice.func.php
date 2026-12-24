@@ -1,5 +1,7 @@
 <?php
 
+!defined('DEBUG') AND exit('Access Denied.');
+
 // ------------> 最原生的 CURD，无关联其他数据。
 
 // 创建消息
@@ -107,8 +109,10 @@ function notice_update($nid, $arr = array('isread'=>1)) {
 	$r = notice__update($nid, $arr);
 	if($r === FALSE) return FALSE;
 
-	// 更新统计数据	
-	user__update($recvuid, array('unread_notices-'=>1));
+	// 更新统计数据（仅当原记录未读且本次更新为已读时减一，保证幂等）
+	if($notice['isread'] == 0 && isset($arr['isread']) && $arr['isread'] == 1) {
+		user__update($recvuid, array('unread_notices-'=>1));
+	}
 
     return $r;
     
@@ -168,12 +172,12 @@ function notice_format(&$notice){
 	$fromuser = user_read_cache($notice['fromuid']);  
 	$recvuser = user_read_cache($notice['recvuid']);  
 
-	$notice['from_username'] = $fromuser['username'];
-	$notice['from_user_avatar_url'] = $fromuser['avatar_url'];
+	$notice['from_username'] = !empty($fromuser) ? $fromuser['username'] : '';
+	$notice['from_user_avatar_url'] = !empty($fromuser) ? $fromuser['avatar_url'] : '';
 	//$notice['from_user'] = $fromuser;// 暂时不用，以后需要再说
 
-	$notice['recv_username'] = $recvuser['username'];
-	$notice['recv_user_avatar_url'] = $recvuser['avatar_url'];
+	$notice['recv_username'] = !empty($recvuser) ? $recvuser['username'] : '';
+	$notice['recv_user_avatar_url'] = !empty($recvuser) ? $recvuser['avatar_url'] : '';
 
 	!isset($notice_menu[$notice['type']]) AND $notice['type'] = 99;
 
@@ -196,11 +200,14 @@ function notice_message_fmt(&$arr, $gid) {
 // 消息截取
 function notice_substr($s, $len = 20, $htmlspe = TRUE){
 
-   	if($htmlspe == FALSE){
-   		$s = strip_tags($s);
-		$s = htmlspecialchars($s);
-   	}
-   	$more = xn_strlen($s) > $len ? '...' : '';
+	if($htmlspe == FALSE){
+		$s = strip_tags($s);
+		$more = xn_strlen($s) > $len ? '...' : '';
+		$s = xn_substr($s, 0, $len).$more;
+		$s = htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
+		return $s;
+	}
+	$more = xn_strlen($s) > $len ? '...' : '';
 	$s = xn_substr($s, 0, $len).$more;
 
 	return $s;

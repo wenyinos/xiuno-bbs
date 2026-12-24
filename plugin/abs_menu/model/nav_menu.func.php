@@ -1,5 +1,7 @@
 <?php
 
+!defined('DEBUG') AND exit('Access Denied.');
+
 /**
  * @var array $abs_nav_menus_slots 菜单槽位(下拉框的选项)
  */
@@ -419,7 +421,17 @@ function xn_nav_menu($args, $c_menu = NULL) {
  * @return string 菜单项的HTML代码
  */
 function xn_nav_menu_item($menu_item, $args, $c_menu = array()) {
-    $_this_item_href_raw = (isset($menu_item['href_raw']) ? $menu_item['href_raw'] : $menu_item['href']) ;
+    $menu_item['href'] = isset($menu_item['href']) ? (string)$menu_item['href'] : '';
+    $href_check = preg_replace('/[\x00-\x20]+/', '', $menu_item['href']);
+    if ($href_check !== '' && (preg_match('/^(javascript|vbscript|data):/i', $href_check) || (preg_match('/^[a-zA-Z][a-zA-Z0-9+.\-]*:/', $href_check) && !preg_match('/^https?:\/\//i', $href_check)))) {
+        $menu_item['href'] = '#';
+    }
+    $_this_item_href_raw = (isset($menu_item['href_raw']) ? (string)$menu_item['href_raw'] : $menu_item['href']);
+    $_this_item_href_esc = htmlspecialchars($menu_item['href'], ENT_QUOTES, 'UTF-8');
+    $_this_item_title_esc = isset($menu_item['title']) ? htmlspecialchars((string)$menu_item['title'], ENT_QUOTES, 'UTF-8') : '';
+    $_this_item_name_esc = isset($menu_item['name']) ? htmlspecialchars((string)$menu_item['name'], ENT_QUOTES, 'UTF-8') : '';
+    $_this_item_desc_esc = isset($menu_item['desc']) ? htmlspecialchars((string)$menu_item['desc'], ENT_QUOTES, 'UTF-8') : '';
+    $_this_item_class_esc = isset($menu_item['class']) ? htmlspecialchars((string)$menu_item['class'], ENT_QUOTES, 'UTF-8') : '';
     //var_dump($menu_item);
 
     $_submenu_args_default = array(
@@ -453,8 +465,8 @@ function xn_nav_menu_item($menu_item, $args, $c_menu = array()) {
     $_this_item_class = '';
     $_this_item_link_class = '';
     //var_dump($_this_item_href_raw);
-    if ((isset($menu_item['class']) && !empty($menu_item['class']))) {
-        $_this_item_class = $menu_item['class'] . ' ' . $args['item_class'];
+    if (!empty($_this_item_class_esc)) {
+        $_this_item_class = $_this_item_class_esc . ' ' . $args['item_class'];
     } elseif (!empty($args['item_class'])) {
         $_this_item_class = $args['item_class'];
     }
@@ -468,6 +480,7 @@ function xn_nav_menu_item($menu_item, $args, $c_menu = array()) {
         $menu_item['link_class'] = $args['link_class'] . $_this_item_link_class;
         $menu_item['href_raw'] = $menu_item['href'];
         $menu_item['href'] = "#";
+        $_this_item_href_esc = '#';
     }
     
     if ($args['no_li'] == false) {
@@ -480,9 +493,9 @@ function xn_nav_menu_item($menu_item, $args, $c_menu = array()) {
         }
         
         $r .= '<li ' . 'class="' . $_this_item_class . '" '
-            . ((isset($menu_item['title']) && !empty($menu_item['title'])) ?  ' title="' . $menu_item['title'] . '" ' : '')
-            . ((isset($menu_item['id']) && !empty($menu_item['id'])) ?  ' id="' . $menu_item['id'] . '" ' : '')
-            . ($is_forum !== false ? 'data-active="fid-' . str_replace(['?forum-', 'forum-', 'forum/'], '', str_replace('.htm', '', $_this_item_href_raw)) . '" ' : '')
+            . (!empty($_this_item_title_esc) ?  ' title="' . $_this_item_title_esc . '" ' : '')
+            . ((isset($menu_item['id']) && !empty($menu_item['id'])) ?  ' id="' . htmlspecialchars((string)$menu_item['id'], ENT_QUOTES, 'UTF-8') . '" ' : '')
+            . ($is_forum !== false ? 'data-active="fid-' . htmlspecialchars(str_replace(['?forum-', 'forum-', 'forum/'], '', str_replace('.htm', '', $_this_item_href_raw)), ENT_QUOTES, 'UTF-8') . '" ' : '')
             . ((isset($menu_item['attr']) && !empty($menu_item['attr'])) ? $menu_item['attr'] : ' ')
             . '>';
         unset($is_forum);
@@ -493,7 +506,7 @@ function xn_nav_menu_item($menu_item, $args, $c_menu = array()) {
 
     if (!empty($menu_item['href'])) {
         $r .= '<a '
-            . 'href="' . $menu_item['href'] . '" '
+            . 'href="' . $_this_item_href_esc . '" '
             . 'class="' . (isset($menu_item['link_class']) ? $menu_item['link_class'] : $args['link_class']) . '" '
             . (isset($menu_item['link_id']) ?  'id="' . $menu_item['link_id'] . '" ' : '')
             . (isset($menu_item['link_attr']) ? $menu_item['link_attr'] : '')
@@ -506,28 +519,35 @@ function xn_nav_menu_item($menu_item, $args, $c_menu = array()) {
             . '>';
     }
     // 去掉图标左右的空格，否则判断失效
-    $menu_item['icon'] = trim($menu_item['icon']);
+    $menu_item['icon'] = isset($menu_item['icon']) ? trim((string)$menu_item['icon']) : '';
     if (strpos($menu_item['icon'], "?") !== false) {
         $menu_item['icon'] = explode('?', $menu_item['icon'])[0];
     }
     if (!empty($menu_item['icon'])) {
+        $_this_item_icon_esc = htmlspecialchars($menu_item['icon'], ENT_QUOTES, 'UTF-8');
         if (
             strpos($menu_item['icon'], "http://") !== false
             || strpos($menu_item['icon'], "https://") !== false
             || strpos($menu_item['icon'], "view/") !== false
             || strpos($menu_item['icon'], "upload/") !== false
         ) {
-            $_this_item_icon_class = $args['icon_class'] . ' navbar-icon avatar-1';
-            $r .= '<img src="' . $menu_item['icon'] . '" class="' . $_this_item_icon_class  . '" /> ';
+            $_this_item_icon_check = preg_replace('/[\x00-\x20]+/', '', $menu_item['icon']);
+            if (preg_match('/^(javascript|vbscript|data):/i', $_this_item_icon_check)) {
+                $_this_item_icon_esc = '';
+            }
+            if ($_this_item_icon_esc !== '') {
+                $_this_item_icon_class = $args['icon_class'] . ' navbar-icon avatar-1';
+                $r .= '<img src="' . $_this_item_icon_esc . '" class="' . $_this_item_icon_class  . '" /> ';
+            }
         } else {
-            $r .= '<i class="' . $args['icon_class'] . ' ' . $menu_item['icon'] . '"></i> ';
+            $r .= '<i class="' . $args['icon_class'] . ' ' . $_this_item_icon_esc . '"></i> ';
         }
     }
     $r .= $args['before'];
     if (isset($menu_item['before'])) {
         $r .= $menu_item['before'];
     }
-    $r .= $menu_item['name'];
+    $r .= $_this_item_name_esc;
     if (isset($menu_item['after'])) {
         $r .= $menu_item['after'];
     }
@@ -542,7 +562,7 @@ function xn_nav_menu_item($menu_item, $args, $c_menu = array()) {
         $r .= '<' . $args['desc']
             . ' class="' . $args['desc_class'] . '"'
             . ' >';
-        $r .= $menu_item['desc'];
+        $r .= $_this_item_desc_esc;
         $r .= '</' . $args['desc'] . '>';
     }
 
@@ -744,19 +764,26 @@ function xn_nav_menu_item_set($slot_name, $menu_item, $override = false) {
 
     $s_lid_arr = array_column($xn_current_menu, 'lid');
 
-    // 如果传入的是字符串，则检查是否为序列化的
-
-    if (is_string($menu_item) && isSerialized(base64_decode($menu_item))) {
-        // 反序列化，希望传入的是正确的
-        try {
-            $menu_item = unserialize(base64_decode($menu_item));
-        } catch (\Throwable $th) {
-            die;
-        }
-        // 安全考量，强制检查是否为数组，如果是其他类型，直接结束
-        if (!is_array($menu_item)) {
-            //message(-1,'');
-            return false;
+    // 如果传入的是字符串，优先尝试 JSON 导入，其次兼容 base64 序列化字符串（禁用对象反序列化）
+    if (is_string($menu_item)) {
+        $decoded_json = json_decode($menu_item, true);
+        if (json_last_error() === JSON_ERROR_NONE && is_array($decoded_json)) {
+            $menu_item = $decoded_json;
+        } else {
+            $decoded_raw = base64_decode($menu_item, true);
+            if ($decoded_raw !== false && isSerialized($decoded_raw)) {
+                try {
+                    $menu_item = @unserialize($decoded_raw, array('allowed_classes' => FALSE));
+                } catch (\Throwable $th) {
+                    return false;
+                }
+                // 安全考量，强制检查是否为数组，如果是其他类型，直接结束
+                if (!is_array($menu_item)) {
+                    return false;
+                }
+            } else {
+                return false;
+            }
         }
     }
     // 继续...
@@ -930,8 +957,11 @@ if (!function_exists('isSerialized')) {
      * @return bool
      */
     function isSerialized($str) {
+        if (!is_string($str)) {
+            return false;
+        }
         try {
-            $r = ($str == serialize(false) || @unserialize($str) !== false);
+            $r = ($str == serialize(false) || @unserialize($str, array('allowed_classes' => FALSE)) !== false);
         } catch (\Throwable $th) {
             return false;
         }

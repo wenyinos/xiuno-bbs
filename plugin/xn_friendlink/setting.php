@@ -20,6 +20,10 @@ if(empty($action)) {
 		
 	} else {
 		
+		if(!isset($_POST['rowid']) || !is_array($_POST['rowid'])) {
+			message(-1, '提交数据不能为空');
+		}
+		
 		$rowidarr = param('rowid', array(0));
 		$namearr = param('name', array(''));
 		$urlarr = param('url', array(''));
@@ -28,12 +32,19 @@ if(empty($action)) {
 		$arrlist = array();
 		foreach($rowidarr as $k=>$v) {
 			if(empty($namearr[$k]) && empty($urlarr[$k]) && empty($rankarr[$k])) continue;
-			$arr = array(
+			$url = trim((string)(isset($urlarr[$k]) ? $urlarr[$k] : ''));
+			if($url !== '' && !preg_match('/^(https?:\/\/|\/)/i', $url)) {
+				message(-1, '友情链接地址仅支持 http://、https:// 或 / 开头');
+			}
+			$arrlist[$k] = array(
 				'linkid'=>$k,
-				'name'=>$namearr[$k],
-				'url'=>$urlarr[$k],
-				'rank'=>$rankarr[$k],
+				'name'=>isset($namearr[$k]) ? $namearr[$k] : '',
+				'url'=>$url,
+				'rank'=>isset($rankarr[$k]) ? $rankarr[$k] : 0,
 			);
+		}
+		
+		foreach($arrlist as $k=>$arr) {
 			if(!isset($linklist[$k])) {
 				db_create('friendlink', $arr);
 			} else {

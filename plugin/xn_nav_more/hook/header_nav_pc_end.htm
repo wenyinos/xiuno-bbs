@@ -1,4 +1,4 @@
-						<?php $forumlist_more = array_slice($forumlist_show, $nav_link_limit); ?>
+						<?php $forumlist_more = array_slice($forumlist_show, intval($nav_link_limit)); ?>
 						<?php if($forumlist_more) { ?>
 						<li class="nav-item">
 							<!-- PC 导航：更多版块，下拉菜单 -->

@@ -5,6 +5,7 @@ if($action == 'post') {
 	
 	$_uid = param(2, 0);
 	$_user = user_read($_uid);
+	empty($_user) AND message(-1, lang('user_not_exists'));
 	
 	$page = param(3, 1);
 	$pagesize = 20;

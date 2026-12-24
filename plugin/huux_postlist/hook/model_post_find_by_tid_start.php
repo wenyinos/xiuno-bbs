@@ -6,7 +6,9 @@
 		$floor = $thread['posts'] - ($page - 1) * $pagesize + 1;
 	    if($page == 1){
 	    	$r = post__read($thread['firstpid']);
-			$postlist += array($thread['firstpid'] =>$r);
+			if(!empty($r)) {
+				$postlist += array($thread['firstpid'] => $r);
+			}
 		}
 		foreach($postlist as &$post) {
 			$post['floor'] = $floor--;
