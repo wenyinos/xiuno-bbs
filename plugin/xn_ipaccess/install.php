@@ -16,7 +16,7 @@ $sql = "CREATE TABLE IF NOT EXISTS {$tablepre}ipaccess (
   threads smallint(11) NOT NULL default '0',	# 发表主题数
   posts smallint(11) NOT NULL default '0',	# 发表回帖数
   attachs smallint(11) NOT NULL default '0',	# 附件数
-  attachsizes smallint(11) NOT NULL default '0',# 附件总大小
+  attachsizes bigint(20) unsigned NOT NULL default '0',# 附件总大小
   last_date int(11) NOT NULL default '0',	# 最后一次操作的时间，用来检测频度
   actions int(11) NOT NULL default '0',		# 今日总共操作的次数
   action1 int(11) NOT NULL default '0',		# 预留1，供插件使用

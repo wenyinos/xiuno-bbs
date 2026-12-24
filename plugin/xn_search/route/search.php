@@ -6,7 +6,7 @@ $keyword = param('keyword');
 empty($keyword) AND $keyword = param(1);
 $keyword = trim($keyword);
 $range = param(2, 1);
-$page = param(3, 1);
+$page = max(1, intval(param(3, 1)));
 
 $keyword_decode = search_keyword_safe(xn_urldecode($keyword));
 $keyword_arr = explode(' ', $keyword_decode);
@@ -16,20 +16,24 @@ $active = '';
 
 
 $search_conf = kv_get('search_conf');
-$search_type = $search_conf['type'];
-$search_range = $search_conf['range'];
+if(!is_array($search_conf)) {
+	$search_conf = array('type' => 'like', 'range' => 1, 'site_url' => '');
+}
+$search_type = isset($search_conf['type']) ? $search_conf['type'] : 'like';
+$search_range = isset($search_conf['range']) ? $search_conf['range'] : 1;
 
 //$search_type = 'fulltext';
 
 $pagesize = 20;
 
 function search_thread_by_fulltext($keyword_decode_against, $start, $pagesize) {
+	global $db;
 	
 	// 限制递归调用次数
 	static $call_count = 0;
 	if($call_count++ > 5) return array();
 	
-	$arrlist = db_sql_find("SELECT * FROM bbs_thread_search WHERE MATCH(message) AGAINST ('$keyword_decode_against' IN BOOLEAN MODE) ORDER BY tid DESC LIMIT $start, $pagesize;");
+	$arrlist = db_sql_find("SELECT * FROM {$db->tablepre}thread_search WHERE MATCH(message) AGAINST ('$keyword_decode_against' IN BOOLEAN MODE) ORDER BY tid DESC LIMIT $start, $pagesize;");
 	// echo "SELECT * FROM bbs_thread_search WHERE MATCH(message) AGAINST ('$keyword_decode_against' IN BOOLEAN MODE) LIMIT $start, $pagesize;";exit;
 	$tids = arrlist_values($arrlist, 'tid');
 	$threadlist = thread_find_by_tids($tids);
@@ -51,13 +55,13 @@ function search_thread_by_fulltext($keyword_decode_against, $start, $pagesize) {
 }
 
 function search_post_by_fulltext($keyword_decode_against, $start, $pagesize2, &$nextpage, &$page) {
-	global $pagesize;
+	global $db, $pagesize;
 	
 	// 限制递归调用次数
 	static $call_count = 0;
 	if($call_count++ > 5) return array();
 	
-	$arrlist = db_sql_find("SELECT * FROM bbs_post_search WHERE MATCH(message) AGAINST ('$keyword_decode_against' IN BOOLEAN MODE) ORDER BY pid DESC LIMIT $start, $pagesize2;"); //  ORDER BY pid DESC 
+	$arrlist = db_sql_find("SELECT * FROM {$db->tablepre}post_search WHERE MATCH(message) AGAINST ('$keyword_decode_against' IN BOOLEAN MODE) ORDER BY pid DESC LIMIT $start, $pagesize2;"); //  ORDER BY pid DESC 
 			
 	$nextpage =  count($arrlist) == $pagesize2 ? $page + 1 : 0;
 	
@@ -69,6 +73,10 @@ function search_post_by_fulltext($keyword_decode_against, $start, $pagesize2, &$
 	global $forumlist, $gid;
 	foreach($postlist as $k=>$post) {
 		$thread = thread__read($post['tid']);
+		if(empty($thread)) {
+			unset($postlist[$k]);
+			continue;
+		}
 		if(empty($forumlist[$thread['fid']]['accesson'])) continue;
 		if($thread['top'] > 0) continue;
 		if(!forum_access_user($thread['fid'], $gid, 'allowread')) {
@@ -82,7 +90,7 @@ function search_post_by_fulltext($keyword_decode_against, $start, $pagesize2, &$
 	if($count_before - $count_after > $less_number) {
 		$pagesize2 += $pagesize;
 		$page++;
-		$postlist = search_post_by_fulltext($keyword_decode_against, $start, $page, $pagesize2, $nextpage, $page);
+		$postlist = search_post_by_fulltext($keyword_decode_against, $start, $pagesize2, $nextpage, $page);
 	}
 	
 	// 排序
@@ -98,7 +106,7 @@ if($keyword) {
 		
 		if($range == 1) {
 			
-			$arr = db_sql_find_one("SELECT COUNT(*) AS num FROM bbs_thread_search WHERE MATCH(message) AGAINST ('$keyword_decode_against' IN BOOLEAN MODE)");
+			$arr = db_sql_find_one("SELECT COUNT(*) AS num FROM {$db->tablepre}thread_search WHERE MATCH(message) AGAINST ('$keyword_decode_against' IN BOOLEAN MODE)");
 			$total = $arr['num'];
 
 			$pagination = pagination(url("search-$keyword-$range-{page}"), $total, $page, $pagesize);
@@ -130,7 +138,7 @@ if($keyword) {
 				$post['filelist'] = array();
 				$post['floor'] = 0;
 				$thread = thread_read_cache($post['tid']);
-				$post['subject'] = search_keyword_highlight($thread['subject'], $keyword_arr);
+				$post['subject'] = empty($thread) ? '' : search_keyword_highlight($thread['subject'], $keyword_arr);
 			}
 
 		} else if($range == 2) {
@@ -146,32 +154,43 @@ if($keyword) {
 	} elseif($search_type == 'like') {
 		
 		if($range == 1) {
-			$threadlist = db_sql_find("SELECT * FROM bbs_thread WHERE subject LIKE '%$keyword_decode%' LIMIT 50;");
+			$threadlist = db_sql_find("SELECT * FROM {$db->tablepre}thread WHERE subject LIKE '%$keyword_decode%' LIMIT 50;");
 			$threadlist = arrlist_multisort($threadlist, 'tid', FALSE);
+			thread_list_access_filter($threadlist, $gid);
 			foreach($threadlist as &$thread) {
 				thread_format($thread);
 				$thread['subject'] = search_keyword_highlight($thread['subject'], $keyword_arr);
 			}
 		} else if($range == 0) {
 			$posts = 0;
-			$postlist = db_sql_find("SELECT * FROM bbs_post WHERE message LIKE '%$keyword_decode%' LIMIT 50;");
+			$postlist = db_sql_find("SELECT * FROM {$db->tablepre}post WHERE message LIKE '%$keyword_decode%' LIMIT 50;");
 			$postlist = arrlist_multisort($postlist, 'pid', FALSE);
-			foreach($postlist as &$post) {
+			foreach($postlist as $k=>&$post) {
+				$thread = thread_read_cache($post['tid']);
+				if(empty($thread) || !forum_access_user($thread['fid'], $gid, 'allowread')) {
+					unset($postlist[$k]);
+					continue;
+				}
 				post_format($post);
 				$post['message_fmt'] = search_message_format($post['message_fmt']);
 				$post['message_fmt'] = search_keyword_highlight($post['message_fmt'], $keyword_arr);
 				$post['filelist'] = array();
 				$post['floor'] = 0;
-				$thread = thread_read_cache($post['tid']);
 				$post['subject'] = search_keyword_highlight($thread['subject'], $keyword_arr);
 			}
+			unset($post);
 		}
 		
 	} elseif($search_type == 'site_url') {
 		
 		$range = 1;
 		
-		$url = str_replace('{keyword}', $keyword_decode, $search_conf['site_url']);
+		$site_url = isset($search_conf['site_url']) ? trim($search_conf['site_url']) : '';
+		$scheme = strtolower((string)parse_url($site_url, PHP_URL_SCHEME));
+		if($scheme !== 'http' && $scheme !== 'https') {
+			message(-1, 'Invalid search site_url');
+		}
+		$url = str_replace('{keyword}', urlencode($keyword_decode), $site_url);
 		http_location($url);
 		
 	}

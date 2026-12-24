@@ -5,6 +5,7 @@ if($action == 'digest') {
 	$pagesize = 20;
 	
 	$_user = user_read($_uid);
+	empty($_user) AND message(-1, lang('user_not_exists'));
 	$digests = $_user['digests'];
 	$pagination = pagination(url("user-$_uid-{page}-1"), $digests, $page, $pagesize);
 	$threadlist = thread_digest_find_by_uid($_uid, $page, $pagesize);

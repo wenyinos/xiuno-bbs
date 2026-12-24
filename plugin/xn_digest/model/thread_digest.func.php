@@ -1,5 +1,7 @@
 <?php
 
+!defined('DEBUG') AND exit('Access Denied.');
+
 function thread_digest_delete($tid, $uid, $fid) {
 	$r = db_delete('thread_digest', array('tid'=>$tid));
 	if($r !== FALSE) {

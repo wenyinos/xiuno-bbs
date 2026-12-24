@@ -1,5 +1,7 @@
 <?php
 
+!defined('DEBUG') AND exit('Access Denied.');
+
 // 把所有的编辑历史都列出来。
 function post_update_log_find_by_pid($pid) {
 	// 最多 50 条
@@ -30,6 +32,7 @@ function post_update_log_create($arr) {
 // 读取一条编辑历史
 function post_update_log_read($logid) {
 	$arr = db_find_one('post_update_log', array('logid'=>$logid));
+	if(empty($arr)) return FALSE;
 	post_update_log_format($arr);
 	return $arr;
 }

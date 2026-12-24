@@ -33,7 +33,7 @@ if(empty($action)) {
 		
 		//$forum1['threads'] += $forum2['threads'];
 		//$forum1['posts'] += $forum2['posts'];
-		if(!empty($tag_id_arr)) {
+		if(!empty($tag_id_arr) && function_exists('tag_thread_create')) {
 			$arrlist = db_find('thread', array('fid'=>$fid2), array(), 1, 50000, '', array('tid'));
 			foreach($arrlist as $arr) {
 				foreach($tag_id_arr as $cateid => $tagid) {
@@ -47,13 +47,25 @@ if(empty($action)) {
 		db_update('post', array('fid'=>$fid2), array('fid'=>$fid1));
 		db_update('thread_top', array('fid'=>$fid2), array('fid'=>$fid1));
 		db_update('session', array('fid'=>$fid2), array('fid'=>$fid1));
+		foreach(array('thread_digest', 'thread_search', 'attach') as $tbl) {
+			$table_name = $db->tablepre.$tbl;
+			$has_table = db_sql_find_one("SHOW TABLES LIKE '$table_name'");
+			if(!empty($has_table)) {
+				$has_col = db_sql_find_one("SHOW COLUMNS FROM `{$table_name}` LIKE 'fid'");
+				if(!empty($has_col)) {
+					db_update($tbl, array('fid'=>$fid2), array('fid'=>$fid1));
+				}
+			}
+		}
 		
 		forum_delete($fid2);
 		//db_delete('forum_access', array('fid'=>$fid2));
 		
 		// 清理老论坛的 tag 和关联数据
 		db_update('thread', array('fid'=>$fid1), array('tagids'=> '', 'tagids_time'=> 0));
-		tag_cate_delete_by_fid($fid2);
+		if(function_exists('tag_cate_delete_by_fid')) {
+			tag_cate_delete_by_fid($fid2);
+		}
 		
 		// 清理缓存
 		cache_truncate();

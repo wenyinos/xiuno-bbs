@@ -8,7 +8,8 @@ if($action == 'digest') {
 		
 	} else {
 		
-		$digest = param('digest', 0);
+		$digest = intval(param('digest', 0));
+		if($digest < 0 || $digest > 3) $digest = 0;
 		
 		$tidarr = param('tidarr', array(0));
 		empty($tidarr) AND message(-1, lang('please_choose_thread'));

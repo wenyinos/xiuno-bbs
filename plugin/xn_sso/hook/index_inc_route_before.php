@@ -13,16 +13,15 @@ if(sso_enabled() && empty($uid) && $wysso_ticket !== '')
 	// 本会话已被中心业务拒绝 → 每次访问直接回中心（中心退出后票据清除，此分支不再进入）
 	if(isset($_SESSION['wy_sso_denied_ticket']) && $_SESSION['wy_sso_denied_ticket'] === $wysso_ticket)
 	{
-		header('Location: ' . $wysso_conf['login_url']);
-		exit;
+		sso_safe_redirect($wysso_conf['login_url']);
 	}
 
 	$wysso_resp = sso_api('ticket', array('ticket' => $wysso_ticket));
 
 	if($wysso_resp !== NULL)
 	{
-		$wysso_code = intval($wysso_resp['code']);
-		if($wysso_code === 0)
+		$wysso_code = isset($wysso_resp['code']) ? intval($wysso_resp['code']) : -1;
+		if($wysso_code === 0 && isset($wysso_resp['data']) && is_array($wysso_resp['data']))
 		{
 			$wysso_uid = sso_upsert_user($wysso_resp['data']);   // ticket 场景：不带密码
 			if($wysso_uid)
@@ -45,8 +44,7 @@ if(sso_enabled() && empty($uid) && $wysso_ticket !== '')
 		{
 			// 中心业务拒绝（未开通/禁用/不存在）：记录并定向回中心，退出中心后恢复游客
 			$_SESSION['wy_sso_denied_ticket'] = $wysso_ticket;
-			header('Location: ' . $wysso_conf['login_url']);
-			exit;
+			sso_safe_redirect($wysso_conf['login_url']);
 		}
 		// 2xxx（票据无效/过期）与 3xxx（协议异常）：静默继续游客浏览，不缓存
 	}
@@ -79,7 +77,7 @@ if(sso_enabled() && !empty($uid))
 		elseif($wysso_sw !== NULL)
 		{
 			$wysso_sw_code = isset($wysso_sw['code']) ? intval($wysso_sw['code']) : -1;
-			if($wysso_sw_code === 0)
+			if($wysso_sw_code === 0 && isset($wysso_sw['data']) && is_array($wysso_sw['data']))
 			{
 				// 新票据有效且非当前身份 → 切换为新账号
 				$wysso_uid = sso_upsert_user($wysso_sw['data']);
@@ -105,8 +103,7 @@ if(sso_enabled() && !empty($uid))
 				user_token_clear();
 				unset($_SESSION['wy_sso_ticket_cur']);
 				$_SESSION['wy_sso_denied_ticket'] = $wysso_cur;
-				header('Location: ' . $wysso_conf['login_url']);
-				exit;
+				sso_safe_redirect($wysso_conf['login_url']);
 			}
 			else
 			{
@@ -131,23 +128,28 @@ if(sso_enabled() && !empty($uid))
 if(sso_enabled() && !empty($uid) && isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] === 'POST'
 	&& (!isset($_SESSION['wy_ticket_checked_at']) || time() - intval($_SESSION['wy_ticket_checked_at']) > 1800))
 {
-	$_SESSION['wy_ticket_checked_at'] = time();
 	$wysso_ck = sso_api('ticket', array('ticket' => isset($_COOKIE['wy_auth']) ? $_COOKIE['wy_auth'] : ''));
 	if($wysso_ck !== NULL)
 	{
-		$wysso_ck_code = intval($wysso_ck['code']);
+		$_SESSION['wy_ticket_checked_at'] = time();
+		$wysso_ck_code = isset($wysso_ck['code']) ? intval($wysso_ck['code']) : -1;
 		if($wysso_ck_code !== 0)
 		{
 			// 本地登出（同全域登出的本地部分；票据已失效无需 revoke）
 			$uid = 0;
 			$_SESSION['uid'] = 0;
 			user_token_clear();
+			unset($_SESSION['wy_sso_ticket_cur']);
 			unset($_SESSION['wy_ticket_checked_at']);
+			$user = array();
+			$gid = 0;
+			$group = isset($grouplist[0]) ? $grouplist[0] : array();
+			$forumlist_show = forum_list_access_filter($forumlist, 0);
+			$forumarr = arrlist_key_values($forumlist_show, 'fid', 'name');
 
 			if($wysso_ck_code > 0 && $wysso_ck_code < 2000)
 			{
-				header('Location: ' . $wysso_conf['login_url']);
-				exit;
+				sso_safe_redirect($wysso_conf['login_url']);
 			}
 			// 2xxx（中心已登出/撤票）：静默降级为游客继续本请求
 		}

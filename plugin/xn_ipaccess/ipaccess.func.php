@@ -1,5 +1,7 @@
 <?php
 
+!defined('DEBUG') AND exit('Access Denied.');
+
 // ------------> 最原生的 CURD，无关联其他数据。
 
 function ipaccess_create($arr) {
@@ -30,22 +32,15 @@ function ipaccess_find($cond = array(), $orderby = array(), $page = 1, $pagesize
 
 // ipaccess +1
 function ipaccess_inc($ip, $action, $n = 1) {
-	global $time;
-	$arr = ipaccess_read($ip);
-	if(empty($arr)) {
-		$arr = array(
-			'ip'=>$ip,
-			'actions'=>1,
-			'last_date'=>$time,
-			$action => $n,
-		);
-		$r = ipaccess_create($arr);
-	} else {
-		$arr = array($action.'+' => $n, 'actions+'=>1, 'last_date'=>$time);
-		$r = ipaccess_update($ip, $arr);
-	}
-	
-	return $r;
+	global $db, $time;
+	$allowed_actions = array('mails', 'users', 'logins', 'threads', 'posts', 'attachs', 'attachsizes', 'action1', 'action2', 'action3', 'action4');
+	if(!in_array($action, $allowed_actions, TRUE)) return FALSE;
+	$ip = intval($ip);
+	$n = intval($n);
+	$time = intval($time);
+	$tablepre = $db->tablepre;
+	$sql = "INSERT INTO `{$tablepre}ipaccess` (`ip`, `{$action}`, `actions`, `last_date`) VALUES ({$ip}, {$n}, 1, {$time}) ON DUPLICATE KEY UPDATE `{$action}`=`{$action}`+{$n}, `actions`=`actions`+1, `last_date`={$time}";
+	return db_exec($sql);
 }
 
 function ipaccess_check($ip, $action) {
@@ -71,7 +66,7 @@ function ipaccess_check_seriate_threads() {
 	if($gid > 0 AND $gid < 5) return TRUE;
 	
 	$threads = 0;
-	$threadlist = thread__find(array(), array(), 1, $ipaccess['seriate_threads'] * 2);
+	$threadlist = thread__find(array(), array('tid'=>-1), 1, $ipaccess['seriate_threads'] * 2);
 	if(empty($threadlist)) return TRUE;
 	foreach($threadlist as $thread) {
 		if($thread['uid'] == $uid || $uid == 0) {

@@ -17,4 +17,12 @@ $kv += array(
 );
 kv_set('xn_sso', $kv);
 
+// 幂等补建 bbs_user.sso_uid 列与唯一索引
+global $db;
+$tablepre = isset($db->tablepre) ? $db->tablepre : 'bbs_';
+$col = db_sql_find_one("SHOW COLUMNS FROM `{$tablepre}user` LIKE 'sso_uid'");
+if(empty($col)) {
+	db_exec("ALTER TABLE `{$tablepre}user` ADD COLUMN `sso_uid` int(11) unsigned DEFAULT NULL, ADD UNIQUE KEY `sso_uid` (`sso_uid`)");
+}
+
 ?>

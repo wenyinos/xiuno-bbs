@@ -1,9 +1,11 @@
 <?php
 
+!defined('DEBUG') AND exit('Access Denied.');
+
 function search_type() {
 	static $search_conf = FALSE;
-	if($search_conf === FALSE) $search_conf = kv_get('search_conf');;
-	return $search_conf['type'];
+	if($search_conf === FALSE) $search_conf = kv_get('search_conf');
+	return is_array($search_conf) && isset($search_conf['type']) ? $search_conf['type'] : 'like';
 }
 
 function search_message_format($s) {
@@ -12,14 +14,22 @@ function search_message_format($s) {
 }
 
 function search_keyword_highlight($s, $keyword_arr) {
-	foreach($keyword_arr as $keyword) {
-		$s = str_ireplace($keyword, '<span class="text-danger">'.$keyword.'</span>', $s);
+	if(empty($s) || empty($keyword_arr)) return $s;
+	$parts = preg_split('/(<[^>]*>)/', $s, -1, PREG_SPLIT_DELIM_CAPTURE);
+	if($parts === FALSE) return $s;
+	foreach($parts as $i => $part) {
+		if($part === '' || $part[0] === '<') continue;
+		foreach($keyword_arr as $keyword) {
+			if($keyword === '') continue;
+			$part = str_ireplace($keyword, '<span class="text-danger">'.$keyword.'</span>', $part);
+		}
+		$parts[$i] = $part;
 	}
-	return $s;
+	return implode('', $parts);
 }
 
 function search_keyword_safe($s) {
-	$s = str_replace(array('\'', '\\', '"', '%', '<', '>', '`', '*', '&', '#'), '', $s);
+	$s = str_replace(array('\'', '\\', '"', '%', '_', '<', '>', '`', '*', '&', '#'), '', $s);
 	$s = preg_replace('#\s+#', ' ', $s);
 	$s = trim($s);
 	//$s = preg_replace('#[^\w\-\x4e00-\x9fa5]+#i', '', $s);
