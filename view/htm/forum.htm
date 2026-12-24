@@ -64,8 +64,8 @@
 				<img class="logo-5 mb-2" src="<?php echo $forum['icon_url'];?>">
 				<h5><?php echo $forum['name'];?></h5>
 				<!--{hook forum_brief_before.htm}-->
-				<div class="text-left line-height-2"><?php echo $forum['brief'];?></div>
-				<!--{hook forum_brief_before.htm}-->
+				<div class="text-left line-height-2"><?php echo xn_sitebrief_safe($forum['brief']);?></div>
+				<!--{hook forum_brief_after.htm}-->
 			</div>
 			<div class="card-footer p-2">
 				<table class="w-100 small">
@@ -95,7 +95,7 @@
 				<?php if($forum['announcement']) { ?>
 				<h6 class="card-title"><?php echo lang('forum_anouncement');?>：</h6>
 				<p class="small">
-					<?php echo $forum['announcement'];?>
+					<?php echo xn_sitebrief_safe($forum['announcement']);?>
 				</p>
 				<?php  } ?>
 				

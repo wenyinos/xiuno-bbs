@@ -28,7 +28,7 @@
 							<button type="submit" class="btn btn-primary btn-sm ml-3" id="send" data-loading-text="<?php echo lang('sending');?>..." action="<?php echo url('user-resetpw_sendcode');?>"><?php echo lang('send_verify_code');?></button>
 						</div>
 					</div>
-					<button type="submit" class="btn btn-primary btn-block" id="submit" data-loading-text="<?php echo lang('submiting');?>..." <?php if($conf['user_create_email_on']) { ?>disabled<?php } ?>><?php echo lang('next_step');?></button>
+					<button type="submit" class="btn btn-primary btn-block" id="submit" data-loading-text="<?php echo lang('submiting');?>..." <?php if($conf['user_resetpw_on']) { ?>disabled<?php } ?>><?php echo lang('next_step');?></button>
 				</form>
 			</div>
 		</div>

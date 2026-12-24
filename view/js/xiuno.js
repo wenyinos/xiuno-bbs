@@ -113,8 +113,8 @@ xn.urldecode = function(s) {
 };
 
 // 兼容 3.0
-xn.xn_urlencode = xn.urlencode_safe;
-xn.xn_urldecode = xn.urldecode_safe;
+xn.xn_urlencode = xn.urlencode;
+xn.xn_urldecode = xn.urldecode;
 
 xn.nl2br = function(s) {
 	s = s.replace(/\r\n/g, "\n");
@@ -552,7 +552,9 @@ xn.url_add_arg = function(url, k, v) {
 
 $.location = function(url, seconds) {
 	if(seconds === undefined) seconds = 1;
-	setTimeout(function() {window.location='./';}, seconds * (debug ? 2000 : 1000));
+	var target = (url === undefined || url === null || url === '') ? './' : String(url);
+	if(/^\s*(javascript|vbscript|data):/i.test(target)) target = './';
+	setTimeout(function() {window.location = target;}, seconds * (debug ? 2000 : 1000));
 };
 
 // 二级数组排序
@@ -1078,7 +1080,7 @@ xn.image_background_opacity = function(data, width, height, callback) {
 		var b = data[pos + 2];
 		var a = data[pos + 3];
 		
-		if(Math.abs(r - bg[0]) < 2 && Math.abs(g == bg[1]) < 2 && Math.abs(b == bg[2]) < 2) {
+		if(Math.abs(r - bg[0]) < 2 && Math.abs(g - bg[1]) < 2 && Math.abs(b - bg[2]) < 2) {
 			
 			if(!callback) {
 				data[pos + 0] = 0; // 处理为透明
@@ -1352,7 +1354,7 @@ $.fn.checked = function(v) {
 		this.each(function() {
 			if(xn.strtolower(this.tagName) == 'select') {
 				$(this).find('option').filter(filter).prop('selected', true);
-			} else if(xn.strtolower(this.type) == 'checkbox' || strtolower(this.type) == 'radio') {
+			} else if(xn.strtolower(this.type) == 'checkbox' || xn.strtolower(this.type) == 'radio') {
 				// console.log(v);
 				$(this).filter(filter).prop('checked', true);
 			}
@@ -1761,7 +1763,7 @@ $.fn.xn_menu = function(jmenu, pos, option) {
 			offset.top = -7;
 		}
 	}
-	var arr_pos_map = {2: 10, 3: 9, 4: 8, 5: 1, 6: 12, 7: 11, 8: 4, 8: 3, 10: 2, 11: 7, 12: 6, 1: 5};
+	var arr_pos_map = {2: 10, 3: 9, 4: 8, 5: 1, 6: 12, 7: 11, 8: 4, 9: 3, 10: 2, 11: 7, 12: 6, 1: 5};
 	var arr_offset_map = {
 		2: {left: -1, top: 10},
 		3: {left: -1, top: 0},

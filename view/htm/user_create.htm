@@ -80,7 +80,7 @@
 var jform = $('#form');
 var jsubmit = $('#submit');
 var jsendsubmit = $('#sendinitpw');
-var referer = '<?php echo http_referer();?>';
+var referer = <?php echo json_encode(http_referer(), JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP); ?>;
 jsendsubmit.on('click', function() {
 	jform.reset();
 	jsendsubmit.button('loading');

@@ -265,7 +265,7 @@ return array(
 	'top_thread' => '置顶主题',
 	'top_range' => '置顶范围',
 	'delete_thread' => '删除主题',
-	'move_thread' => '删除主题',
+	'move_thread' => '移动主题',
 	'confirm_delete' => '确定删除吗？',
 	'close_thread' => '关闭主题',
 	'close_status' => '状态',

@@ -52,6 +52,28 @@ $route = param(0, 'index');
 
 if(!defined('SKIP_ROUTE')) {
 	
+	// 前台 POST 同源 Origin/Referer 校验（防 CSRF）
+	if($method == 'POST') {
+		$current_host = strtolower(trim(array_value($_SERVER, 'HTTP_HOST', '')));
+		$current_host = preg_replace('/:(80|443)$/', '', $current_host);
+		$origin_header = trim(array_value($_SERVER, 'HTTP_ORIGIN', ''));
+		$referer_header = trim(array_value($_SERVER, 'HTTP_REFERER', ''));
+		$check_source = $origin_header !== '' ? $origin_header : $referer_header;
+		if($check_source !== '') {
+			$source_parts = parse_url($check_source);
+			$source_scheme = isset($source_parts['scheme']) ? strtolower($source_parts['scheme']) : '';
+			$source_host = isset($source_parts['host']) ? strtolower($source_parts['host']) : '';
+			$source_port = isset($source_parts['port']) ? intval($source_parts['port']) : 0;
+			$is_default_port = ($source_port === 0 || ($source_scheme === 'http' && $source_port === 80) || ($source_scheme === 'https' && $source_port === 443));
+			$source_host_port = $source_host.($is_default_port ? '' : ':'.$source_port);
+			if(empty($source_host) || !in_array($source_scheme, array('http', 'https'), TRUE) || $source_host_port !== $current_host) {
+				message(-1, 'Illegal request origin (CSRF check failed).');
+			}
+		} elseif(!empty($uid)) {
+			message(-1, 'Illegal request origin (CSRF check failed).');
+		}
+	}
+	
 	// 按照使用的频次排序，增加命中率，提高效率
 	// According to the frequency of the use of sorting, increase the hit rate, improve efficiency
 	switch ($route) {

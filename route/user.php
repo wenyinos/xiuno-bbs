@@ -75,6 +75,7 @@ if(empty($action)) {
 		// global variable $uid will save to session in register_shutdown_function() (file: model/session.func.php)
 		$uid = $_user['uid'];
 		
+		sess_regenerate_id();
 		$_SESSION['uid'] = $uid;
 		
 		user_token_set($_user['uid']);
@@ -155,7 +156,7 @@ if(empty($action)) {
 		$_SESSION['uid'] = $uid;
 		user_token_set($uid);
 		
-		$extra = array('token'=>user_token_gen($uid));
+		$extra = array();
 		
 		// hook user_create_post_end.php
 		
@@ -167,6 +168,11 @@ if(empty($action)) {
 	// hook user_sendinitpw_start.php
 	 
 	empty($conf['user_create_email_on']) AND message(-1, lang('email_verify_not_on'));
+	$method != 'POST' AND message(-1, lang('method_error'));
+	$last_send = intval(_SESSION('sendinitpw_lastdate'));
+	if($last_send && $time - $last_send < 60) {
+		message(-1, '操作过于频繁，请60秒后再试');
+	}
 	
 	$smtplist = include _include(APP_PATH.'conf/smtp.conf.php');
 	$n = array_rand($smtplist);
@@ -177,10 +183,11 @@ if(empty($action)) {
 	$r = user_read_by_email($email);
 	$r AND message('email', lang('email_is_in_use'));
 	
-	$rand = rand(100000, 999999);
+	$rand = random_int(100000, 999999);
 	
 	$_SESSION['create_email'] = $email;
 	$_SESSION['create_pw'] = $rand;
+	$_SESSION['sendinitpw_lastdate'] = $time;
 	
 	$subject = lang('email_create_init_pw_template', array('rand'=>$rand, 'sitename'=>$conf['sitename']));
 	$message = $subject;
@@ -200,6 +207,9 @@ if(empty($action)) {
 	
 	// hook user_logout_start.php
 	
+	if($uid > 0) {
+		user_token_bump_version($uid);
+	}
 	$uid = 0;
 	$_SESSION['uid'] = $uid;
 	user_token_clear();
@@ -232,14 +242,17 @@ if(empty($action)) {
 		empty($email) AND message('email', lang('please_input_email'));
 		!is_email($email, $err) AND message('email', $err);
 		$_user = user_read_by_email($email);
-		!$_user AND message('email', lang('email_is_in_use'));
+		!$_user AND message('email', lang('email_not_exists'));
 		
 		$verify_code = param('verify_code');
 		empty($verify_code) AND message('verify_code', lang('please_input_verify_code'));
 		
 		$resetpw_email = _SESSION('resetpw_email');
 		$resetpw_verify_code = _SESSION('resetpw_verify_code');
+		$resetpw_send_date = intval(_SESSION('resetpw_send_date'));
 		(!$resetpw_email || !$resetpw_verify_code) AND message('verify_code', lang('click_to_get_verify_code'));
+		strtolower($email) !== strtolower($resetpw_email) AND message('email', lang('click_to_get_verify_code'));
+		(!$resetpw_send_date || $time - $resetpw_send_date > 900) AND message('verify_code', '验证码已过期，请重新获取');
 		
 		$resetpw_verify_times = intval(_SESSION('resetpw_verify_times'));
 		$resetpw_verify_lastdate = intval(_SESSION('resetpw_verify_lastdate'));
@@ -250,7 +263,9 @@ if(empty($action)) {
 		if($resetpw_verify_code != $verify_code) {
 			$resetpw_verify_times++;
 			$_SESSION['resetpw_verify_times'] = $resetpw_verify_times;
-			$resetpw_verify_lastdate && $time - $resetpw_verify_lastdate > 3600 && $_SESSION['resetpw_verify_lastdate'] = $time;
+			if(!$resetpw_verify_lastdate || $time - $resetpw_verify_lastdate > 3600) {
+				$_SESSION['resetpw_verify_lastdate'] = $time;
+			}
 			message('verify_code', lang('verify_code_incorrect'));
 		} else {
 			$_SESSION['resetpw_verify_ok'] = 1;
@@ -278,9 +293,12 @@ if(empty($action)) {
 	$smtplist = include _include(APP_PATH.'conf/smtp.conf.php');
 	$n = array_rand($smtplist);
 	$smtp = $smtplist[$n];
-	$rand = rand(100000, 999999);
+	$rand = random_int(100000, 999999);
 	$_SESSION['resetpw_email'] = $email;
 	$_SESSION['resetpw_verify_code'] = $rand;
+	$_SESSION['resetpw_send_date'] = $time;
+	$_SESSION['resetpw_verify_times'] = 0;
+	unset($_SESSION['resetpw_verify_ok']);
 	$subject = lang('reset_pw_email_template', array('rand'=>$rand, 'sitename'=>$conf['sitename']));
 	$message = $subject;
 	// hook user_sendreset_send_mail_before.php
@@ -323,15 +341,16 @@ if(empty($action)) {
 		
 		$password = param('password');
 		empty($password) AND message('password', lang('please_input_password'));
+		!is_password($password, $err) AND message('password', $err);
 		
 		$salt = $_user['salt'];
 		$password = md5($password.$salt);
 		user_update($_uid, array('password'=>$password));
-		
-		!is_password($password, $err) AND message('password', $err);
+		user_token_bump_version($_uid);
 		
 		unset($_SESSION['resetpw_email']);
 		unset($_SESSION['resetpw_verify_code']);
+		unset($_SESSION['resetpw_send_date']);
 		unset($_SESSION['resetpw_verify_times']);
 		unset($_SESSION['resetpw_verify_lastdate']);
 		unset($_SESSION['resetpw_verify_ok']);
@@ -358,6 +377,26 @@ if(empty($action)) {
 	list($_time, $_useragent) = explode("\t", $s);
 	$useragent != $_useragent AND message(-1, lang('authorized_get_failed'));
 	
+	// 校验 return_url 协议与域名（防开放重定向）
+	$current_host = strtolower(preg_replace('/:(80|443)$/', '', trim(array_value($_SERVER, 'HTTP_HOST', ''))));
+	$current_host_only = strtolower(explode(':', $current_host)[0]);
+	$validate_return_url = function($url) use ($current_host_only) {
+		$raw = xn_urldecode($url);
+		$parts = parse_url($raw);
+		$scheme = isset($parts['scheme']) ? strtolower($parts['scheme']) : '';
+		$host = isset($parts['host']) ? strtolower($parts['host']) : '';
+		if(empty($host) || !in_array($scheme, array('http', 'https'), TRUE)) {
+			return FALSE;
+		}
+		if($host === $current_host_only || substr($host, -strlen('.wenyinos.com')) === '.wenyinos.com') {
+			return TRUE;
+		}
+		return FALSE;
+	};
+	if(!empty($return_url) && !$validate_return_url($return_url)) {
+		message(-1, lang('unauthorized_access'));
+	}
+	
 	empty($_SESSION['return_url']) AND $_SESSION['return_url'] = $return_url;
 	if(!$uid) {
 		http_location(url('user-login'));
@@ -366,6 +405,7 @@ if(empty($action)) {
 		
 		empty($return_url) AND message(-1, lang('request_synlogin_again'));
 		unset($_SESSION['return_url']);
+		!$validate_return_url($return_url) AND message(-1, lang('unauthorized_access'));
 		
 		$arr = array(
 			'uid'=>$user['uid'],
@@ -396,10 +436,15 @@ function user_http_referer() {
 	$referer = param('referer'); // 优先从参数获取 | GET is priority
 	empty($referer) AND $referer = array_value($_SERVER, 'HTTP_REFERER', '');
 	
-	$referer = str_replace(array('\"', '"', '<', '>', ' ', '*', "\t", "\r", "\n"), '', $referer); // 干掉特殊字符 strip special chars
+	$referer = str_replace(array('\"', '"', "'", '\\', '<', '>', ' ', '*', "\t", "\r", "\n"), '', $referer); // 干掉特殊字符 strip special chars
+	
+	$current_host = strtolower(explode(':', trim(array_value($_SERVER, 'HTTP_HOST', '')))[0]);
+	$referer_host = strtolower((string)parse_url($referer, PHP_URL_HOST));
 	
 	if(
-		!preg_match('#^(http|https)://[\w\-=/\.]+/[\w\-=.%\#?]*$#is', $referer) 
+		!preg_match('#^(http|https)://[\w\-=/\.]+/[\w\-=.%\#?]*$#is', $referer)
+		|| empty($referer_host)
+		|| $referer_host !== $current_host
 		|| strpos($referer, 'user-login.htm') !== FALSE 
 		|| strpos($referer, 'user-logout.htm') !== FALSE 
 		|| strpos($referer, 'user-create.htm') !== FALSE 

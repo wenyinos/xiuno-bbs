@@ -8,11 +8,11 @@ if($action == 'download') {
 	
 	$type = param(2, 'chrome');
 	if($type == 'chrome') {
-		http_location('http://down.tech.sina.com.cn/download/d_load.php?d_id=40975&down_id=9&ip=8.8.8.8');
+		http_location('https://www.google.com/chrome/');
 	} elseif($type == 'firefox') {
-		http_location('http://download.firefox.com.cn/releases/stub/official/zh-CN/Firefox-latest.exe');
+		http_location('https://www.mozilla.org/zh-CN/firefox/new/');
 	} elseif($type == 'ie') {
-		http_location('http://windows.microsoft.com/zh-cn/internet-explorer/ie-10-worldwide-languages/');
+		http_location('https://www.microsoft.com/edge');
 	}
 	
 } else {

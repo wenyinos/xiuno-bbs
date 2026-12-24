@@ -138,7 +138,7 @@ $('#addattach').on('change', function(e) {
 	
 	// 并发下会 服务端 session 写入会有问题，由客户端控制改为串行
 	if (!jattachparent.find('.attachlist').length) {
-		jattachparent.append('<fieldset class="fieldset"><legend><?php echo lang('uploaded_attach');?></legend><ul class="attachlist"><ul></fieldset>');
+		jattachparent.append('<fieldset class="fieldset"><legend><?php echo lang('uploaded_attach');?></legend><ul class="attachlist"></ul></fieldset>');
 	}
 	
 	var jprogress = jattachparent.find('.progress');
@@ -155,7 +155,16 @@ $('#addattach').on('change', function(e) {
 			var url = message.url;
 			var filetype = message.filetype;
 			var aid = message.aid;
-			$('.attachlist').append('<li aid="' + aid + '"><a href="' + message.url + '" target="_blank"><i class="icon filetype ' + filetype + '"></i> ' + message.orgfilename + '</a> <a href="javascript:void(0);" class="delete ml-2"><i class="icon-remove"></i> <?php echo lang('delete');?></a></li>');
+			var safe_url = String(url || '');
+			if(/^\s*(javascript|vbscript|data):/i.test(safe_url)) safe_url = '#';
+			var safe_filetype = String(filetype || '').replace(/[^a-zA-Z0-9_-]/g, '');
+			var jli = $('<li></li>').attr('aid', aid);
+			var jlink = $('<a></a>').attr('href', safe_url).attr('target', '_blank');
+			jlink.append($('<i></i>').addClass('icon filetype ' + safe_filetype));
+			jlink.append(document.createTextNode(' ' + (message.orgfilename || '')));
+			jli.append(jlink);
+			jli.append(' <a href="javascript:void(0);" class="delete ml-2"><i class="icon-remove"></i> <?php echo lang('delete');?></a>');
+			$('.attachlist').append(jli);
 			callback();
 			jprogress.hide();
 		}, function(percent) {

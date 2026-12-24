@@ -31,15 +31,22 @@ if(empty($action) || $action == 'create') {
 	$size > 20480000 AND message(-1, lang('filesize_too_large', array('maxsize'=>'20M', 'size'=>$size)));
 	
 	// 111.php.shtmll 
-	$ext = file_ext($name, 7);
+	$ext = strtolower(file_ext($name, 7));
 	$filetypes = include APP_PATH.'conf/attach.conf.php';
-	!in_array($ext, $filetypes['all']) AND $ext = '_'.$ext;
+	$filetype = attach_type($name, $filetypes);
+	if($filetype == 'image' || $is_image) {
+		$imginfo = @getimagesizefromstring($data);
+		if($imginfo === FALSE || empty($imginfo[0]) || empty($imginfo[1])) {
+			message(-1, '无效的图片文件');
+		}
+		$width = intval($imginfo[0]);
+		$height = intval($imginfo[1]);
+	}
+	!in_array($ext, $filetypes['all'], TRUE) AND $ext = 'bin';
 	
 	$tmpanme = $uid.'_'.xn_rand(15).'.'.$ext;
 	$tmpfile = $conf['upload_path'].'tmp/'.$tmpanme;
 	$tmpurl = $conf['upload_url'].'tmp/'.$tmpanme;
-	
-	$filetype = attach_type($name, $filetypes);
 	
 	// hook attach_create_save_before.php
 	
@@ -95,8 +102,14 @@ if(empty($action) || $action == 'create') {
 		unset($_SESSION['tmp_files'][$key]);
 	} else {
 		$aid = intval($aid);
+		$attach = attach_read($aid);
+		empty($attach) AND message(-1, lang('attach_not_exists'));
+		$thread = $attach['tid'] > 0 ? thread_read($attach['tid']) : array();
+		if($attach['uid'] != $uid && (empty($thread) || !forum_access_mod($thread['fid'], $gid, 'allowdelete'))) {
+			message(-1, lang('user_group_insufficient_privilege'));
+		}
 		$r = attach_delete($aid);
-		$r ===  FALSE AND message(-1, lang('delete_failed'));
+		$r === FALSE AND message(-1, lang('delete_failed'));
 	}
 	
 	// hook attach_delete_delete.php
@@ -113,7 +126,9 @@ if(empty($action) || $action == 'create') {
 	empty($attach) AND message(-1, lang('attach_not_exists'));
 	$tid = $attach['tid'];
 	$thread = thread_read($tid);
+	empty($thread) AND message(-1, lang('thread_not_exists'));
 	$fid = $thread['fid'];
+	!forum_access_user($fid, $gid, 'allowread') AND message(-1, lang('user_group_insufficient_privilege'));
 	$allowdown = forum_access_user($fid, $gid, 'allowdown');
 	empty($allowdown) AND message(-1, lang('insufficient_privilege_to_download'));	
 	
@@ -131,9 +146,11 @@ if(empty($action) || $action == 'create') {
 		attach_update($aid, array('downloads+'=>1));
 		
 		$filesize = $attach['filesize'];
-		if(stripos($_SERVER["HTTP_USER_AGENT"], 'MSIE') !== FALSE || stripos($_SERVER["HTTP_USER_AGENT"], 'Edge') !== FALSE || stripos($_SERVER["HTTP_USER_AGENT"], 'Trident') !== FALSE) {
-			$attach['orgfilename'] = urlencode($attach['orgfilename']);
-			$attach['orgfilename'] = str_replace("+", "%20", $attach['orgfilename']);
+		$orgfilename = str_replace(array("\r", "\n", '"', '/', '\\'), '', $attach['orgfilename']);
+		$ua = $_SERVER['HTTP_USER_AGENT'] ?? '';
+		if(stripos($ua, 'MSIE') !== FALSE || stripos($ua, 'Edge') !== FALSE || stripos($ua, 'Trident') !== FALSE) {
+			$orgfilename = urlencode($orgfilename);
+			$orgfilename = str_replace("+", "%20", $orgfilename);
 		}
 		$timefmt = date('D, d M Y H:i:s', $time).' GMT';
 		header('Date: '.$timefmt);
@@ -143,7 +160,7 @@ if(empty($action) || $action == 'create') {
 		header('Cache-control: max-age=86400');
 		header('Content-Transfer-Encoding: binary');
 		header("Pragma: public");
-		header('Content-Disposition: attachment; filename="'.$attach['orgfilename'].'"');
+		header('Content-Disposition: attachment; filename="'.$orgfilename.'"');
 		header('Content-Type: application/octet-stream');
 		//header("Content-Type: application/force-download");	// 后面的会覆盖前面
 		

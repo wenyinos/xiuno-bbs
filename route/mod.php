@@ -14,13 +14,14 @@ if($action == 'top') {
 	
 	if($method == 'GET') {
 		
+		(empty($uid) || $gid == 0 || $gid > 5) AND message(-1, lang('user_group_insufficient_privilege'));
 		include _include(APP_PATH.'view/htm/mod_top.htm');
 		
 	} else {
 		
 		$top = param('top', 0);
 		
-		$tidarr = param('tidarr', array(0));
+		$tidarr = array_slice((array)param('tidarr', array(0)), 0, 100);
 		empty($tidarr) AND message(-1, lang('please_choose_thread'));
 		$threadlist = thread_find_by_tids($tidarr);
 			
@@ -57,13 +58,14 @@ if($action == 'top') {
 		
 	if($method == 'GET') {
 		
+		(empty($uid) || $gid == 0 || $gid > 5) AND message(-1, lang('user_group_insufficient_privilege'));
 		include _include(APP_PATH.'view/htm/mod_close.htm');
 		
 	} else {
 		
 		$close = param('close', 0);
 		
-		$tidarr = param('tidarr', array(0));
+		$tidarr = array_slice((array)param('tidarr', array(0)), 0, 100);
 		empty($tidarr) AND message(-1, lang('please_choose_thread'));
 		$threadlist = thread_find_by_tids($tidarr);
 			
@@ -96,11 +98,12 @@ if($action == 'top') {
 	
 	if($method == 'GET') {
 		
+		(empty($uid) || $gid == 0 || $gid > 5) AND message(-1, lang('user_group_insufficient_privilege'));
 		include _include(APP_PATH.'view/htm/mod_delete.htm');
 		
 	} else {
 		
-		$tidarr = param('tidarr', array(0));
+		$tidarr = array_slice((array)param('tidarr', array(0)), 0, 100);
 		empty($tidarr) AND message(-1, lang('please_choose_thread'));
 		
 		$threadlist = thread_find_by_tids($tidarr);
@@ -135,16 +138,20 @@ if($action == 'top') {
 
 	if($method == 'GET') {
 		
+		(empty($uid) || $gid == 0 || $gid > 5) AND message(-1, lang('user_group_insufficient_privilege'));
 		include _include(APP_PATH.'view/htm/mod_move.htm');
 		
 	} else {
 		
-		$tidarr = param('tidarr', array(0));
+		$tidarr = array_slice((array)param('tidarr', array(0)), 0, 100);
 		empty($tidarr) AND message(-1, lang('please_choose_thread'));
 		$threadlist = thread_find_by_tids($tidarr);
 			
 		$newfid = param('newfid', 0);
 		!forum_read($newfid) AND message(1, lang('forum_not_exists'));
+		if($gid != 1 && !forum_access_mod($newfid, $gid, 'allowmove')) {
+			message(-1, lang('user_group_insufficient_privilege'));
+		}
 		
 		// hook mod_move_start.php
 		
@@ -193,6 +200,15 @@ if($action == 'top') {
 	
 	$r = user_delete($_uid);
 	$r === FALSE AND message(-1, lang('delete_failed'));
+	modlog_create(array(
+		'uid' => $uid,
+		'tid' => 0,
+		'pid' => 0,
+		'subject' => $u['username'],
+		'comment' => 'deleteuser uid='.$_uid,
+		'create_date' => $time,
+		'action' => 'deleteuser',
+	));
 
 	// hook mod_delete_user_end.php
 	

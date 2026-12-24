@@ -10,7 +10,7 @@ $user = user_read($uid);
 user_login_check();
 
 $header['mobile_title'] = $user['username'];
-$header['mobile_linke'] = url("my");
+$header['mobile_link'] = url("my");
 
 is_numeric($action) AND $action = '';
 
@@ -119,14 +119,29 @@ if(empty($action)) {
 		$size = strlen($data);
 		$size > 2048000 AND message(-1, lang('filesize_too_large', array('maxsize'=>'2M', 'size'=>$size)));
 		
+		$imginfo = @getimagesizefromstring($data);
+		if($imginfo === FALSE || empty($imginfo[0]) || empty($imginfo[1])) {
+			message(-1, '无效的图片文件');
+		}
+		$im = @imagecreatefromstring($data);
+		if($im === FALSE) {
+			message(-1, '无效的图片文件');
+		}
+		imagealphablending($im, FALSE);
+		imagesavealpha($im, TRUE);
+		
 		$filename = "$uid.png";
 		$dir = substr(sprintf("%09d", $uid), 0, 3).'/';
 		$path = $conf['upload_path'].'avatar/'.$dir;
 		$url = $conf['upload_url'].'avatar/'.$dir.$filename;
-		!is_dir($path) AND (mkdir($path, 0777, TRUE) OR message(-2, lang('directory_create_failed')));
+		!is_dir($path) AND (mkdir($path, 0755, TRUE) OR message(-2, lang('directory_create_failed')));
 		
 		// hook my_avatar_post_save_before.php
-		file_put_contents($path.$filename, $data) OR message(-1, lang('write_to_file_failed'));
+		if(!imagepng($im, $path.$filename)) {
+			unset($im);
+			message(-1, lang('write_to_file_failed'));
+		}
+		unset($im);
 		
 		user_update($uid, array('avatar'=>$time));
 		

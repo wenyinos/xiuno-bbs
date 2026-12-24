@@ -161,7 +161,8 @@ $('body').on('click', '.post_delete', function() {
 			var isfirst = jthis.attr('isfirst');
 			if(code == 0) {
 				if(isfirst == '1') {
-					$.location('<?php echo url("forum-$fid");?>');
+					var forum_href = $('.breadcrumb a[href*="forum-"]').first().attr('href') || './';
+					$.location(forum_href);
 				} else {
 					// 删掉楼层
 					jthis.parents('.post').remove();

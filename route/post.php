@@ -48,7 +48,8 @@ if($action == 'create') {
 		$message = param('message', '', FALSE);
 		empty($message) AND message('message', lang('please_input_message'));
 		
-		$doctype = param('doctype', 0);
+		$doctype = intval(param('doctype', 0));
+		!in_array($doctype, array(0, 1, 2), TRUE) AND $doctype = 0;
 		xn_strlen($message) > 2028000 AND message('message', lang('message_too_long'));
 		
 		$thread['top'] > 0 AND thread_top_cache_delete();
@@ -102,15 +103,15 @@ if($action == 'create') {
 
 	$pid = param(2);
 	$post = post_read($pid);
-	empty($post) AND message(-1, lang('post_not_exists:'));
+	empty($post) AND message(-1, lang('post_not_exists'));
 	
 	$tid = $post['tid'];
 	$thread = thread_read($tid);
-	empty($thread) AND message(-1, lang('thread_not_exists:'));
+	empty($thread) AND message(-1, lang('thread_not_exists'));
 	
 	$fid = $thread['fid'];
 	$forum = forum_read($fid);
-	empty($forum) AND message(-1, lang('forum_not_exists:'));
+	empty($forum) AND message(-1, lang('forum_not_exists'));
 	
 	$isfirst = $post['isfirst'];
 	
@@ -145,7 +146,8 @@ if($action == 'create') {
 		
 		$subject = htmlspecialchars(param('subject', '', FALSE));
 		$message = param('message', '', FALSE);
-		$doctype = param('doctype', 0);
+		$doctype = intval(param('doctype', 0));
+		!in_array($doctype, array(0, 1, 2), TRUE) AND $doctype = 0;
 		
 		// hook post_update_post_start.php
 		
@@ -160,6 +162,8 @@ if($action == 'create') {
 			
 			if($fid != $newfid) {
 				!forum_access_user($fid, $gid, 'allowthread') AND message(-1, lang('user_group_insufficient_privilege'));
+				!forum_access_user($newfid, $gid, 'allowread') AND message(-1, lang('user_group_insufficient_privilege'));
+				!forum_access_user($newfid, $gid, 'allowthread') AND message(-1, lang('user_group_insufficient_privilege'));
 				$post['uid'] != $uid AND !forum_access_mod($fid, $gid, 'allowupdate') AND message(-1, lang('user_group_insufficient_privilege'));
 				$arr['fid'] = $newfid;
 			}
