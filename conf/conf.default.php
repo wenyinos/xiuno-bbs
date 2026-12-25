@@ -113,8 +113,8 @@ return array (
 	// 禁止插件
 	'disabled_plugin' => 0, 
 	  
-	'version' => '4.1.0',
-	'static_version' => '?4.1.0',
+	'version' => '4.1.1',
+	'static_version' => '?4.1.1',
 	'installed' => 0,
 );
 ?>
