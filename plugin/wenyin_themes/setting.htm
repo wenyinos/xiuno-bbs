@@ -1,0 +1,140 @@
+<?php include _include(ADMIN_PATH.'view/htm/header.inc.htm');?>
+
+<div class="row">
+	<div class="col-12">
+		<div class="d-flex justify-content-between align-items-center flex-wrap mb-3" style="gap: 0.5rem;">
+			<h3 class="mb-0">多主题风格设置</h3>
+			<a class="btn btn-secondary btn-sm" href="<?php echo url('setting-base');?>"><i class="icon-cog"></i> 返回基本设置</a>
+		</div>
+		<div class="card">
+			<div class="card-body">
+				<form action="<?php echo url('plugin-setting-wenyin_themes');?>" method="post" id="wy_themes_form">
+					<h5 class="card-title">选择全站默认主题风格（每套均含明 / 暗双配色）</h5>
+					<div class="wy-theme-grid mb-4">
+						<?php foreach($themes as $_tid => $_t) {
+							$_selected = ($cfg['default_style'] === $_tid);
+							$_id_esc = htmlspecialchars($_tid, ENT_QUOTES, 'UTF-8');
+							$_name_esc = htmlspecialchars($_t['name'], ENT_QUOTES, 'UTF-8');
+							$_sub_esc = htmlspecialchars($_t['subtitle'], ENT_QUOTES, 'UTF-8');
+							$_desc_esc = htmlspecialchars($_t['desc'], ENT_QUOTES, 'UTF-8');
+							$_la = htmlspecialchars($_t['light_accent'], ENT_QUOTES, 'UTF-8');
+							$_lb = htmlspecialchars($_t['light_bg'], ENT_QUOTES, 'UTF-8');
+							$_ln = htmlspecialchars($_t['light_nav'], ENT_QUOTES, 'UTF-8');
+							$_da = htmlspecialchars($_t['dark_accent'], ENT_QUOTES, 'UTF-8');
+							$_db = htmlspecialchars($_t['dark_bg'], ENT_QUOTES, 'UTF-8');
+							$_dn = htmlspecialchars($_t['dark_nav'], ENT_QUOTES, 'UTF-8');
+						?>
+						<label class="wy-theme-card mb-0 <?php echo $_selected ? 'is-selected' : '';?>" data-card-style="<?php echo $_id_esc;?>">
+							<div class="wy-theme-preview">
+								<div>
+									<div class="wy-preview-pane" style="background: <?php echo $_lb;?>;">
+										<div class="wy-preview-nav" style="background: <?php echo $_ln;?>;"><span></span><span></span><span></span></div>
+										<div class="wy-preview-body">
+											<div class="wy-preview-line" style="background: <?php echo $_ln;?>; width: 78%;"></div>
+											<div class="wy-preview-line" style="background: <?php echo $_ln;?>; width: 52%;"></div>
+											<div class="wy-preview-pill" style="background: <?php echo $_la;?>;"></div>
+										</div>
+									</div>
+									<div class="wy-preview-tag">日间</div>
+								</div>
+								<div>
+									<div class="wy-preview-pane" style="background: <?php echo $_db;?>;">
+										<div class="wy-preview-nav" style="background: <?php echo $_dn;?>;"><span></span><span></span><span></span></div>
+										<div class="wy-preview-body">
+											<div class="wy-preview-line" style="background: #fff; width: 78%;"></div>
+											<div class="wy-preview-line" style="background: #fff; width: 52%;"></div>
+											<div class="wy-preview-pill" style="background: <?php echo $_da;?>;"></div>
+										</div>
+									</div>
+									<div class="wy-preview-tag">夜间</div>
+								</div>
+							</div>
+							<div class="wy-theme-card-head">
+								<h6 class="wy-theme-card-title">
+									<input type="radio" name="default_style" value="<?php echo $_id_esc;?>" <?php echo $_selected ? 'checked' : '';?>>
+									<?php echo $_name_esc;?>
+								</h6>
+								<span class="badge badge-secondary"><?php echo $_sub_esc;?></span>
+							</div>
+							<div class="wy-theme-card-desc"><?php echo $_desc_esc;?></div>
+							<div class="wy-theme-card-foot">
+								<button type="button" class="btn btn-outline-primary btn-sm js-wy-preview" data-preview-style="<?php echo $_id_esc;?>"><i class="icon-paint-brush"></i> 实时预览</button>
+								<span class="small text-muted"><?php echo $_selected ? '当前默认' : '';?></span>
+							</div>
+						</label>
+						<?php } ?>
+					</div>
+
+					<div class="form-group row">
+						<label class="col-sm-3 col-md-2 form-control-label">允许前台切换：</label>
+						<div class="col-sm-9 col-md-10">
+							<?php echo form_radio_yes_no('allow_user_switch', $cfg['allow_user_switch']);?>
+							<p class="mt-2 text-grey small mb-0">关闭后将隐藏前台主题风格切换按钮，所有访客统一展示以上默认主题（仍保留明/暗切换）。</p>
+						</div>
+					</div>
+
+					<div class="form-group row">
+						<label class="col-sm-3 col-md-2 form-control-label">本地预览清理：</label>
+						<div class="col-sm-9 col-md-10 d-flex align-items-center">
+							<label class="mb-0 d-inline-flex align-items-center small text-muted" style="cursor: pointer; gap: 0.4rem;">
+								<input type="checkbox" id="wy_clear_local" value="1">
+								<span>保存后同时清除当前浏览器的试色记忆，立即查看全站默认主题效果</span>
+							</label>
+						</div>
+					</div>
+
+					<div class="form-group row mb-0">
+						<div class="col-sm-9 col-md-10 offset-sm-3 offset-md-2">
+							<button type="submit" class="btn btn-primary btn-block" id="wy_themes_submit" data-loading-text="正在保存...">保存主题设置</button>
+						</div>
+					</div>
+				</form>
+			</div>
+		</div>
+	</div>
+</div>
+
+<?php include _include(ADMIN_PATH.'view/htm/footer.inc.htm');?>
+
+<script>
+$('#nav li.nav-item-plugin').addClass('active');
+
+var jform = $('#wy_themes_form');
+var jsubmit = $('#wy_themes_submit');
+
+jform.on('change', 'input[name="default_style"]', function() {
+	jform.find('.wy-theme-card').removeClass('is-selected');
+	$(this).closest('.wy-theme-card').addClass('is-selected');
+});
+
+jform.on('click', '.js-wy-preview', function(e) {
+	e.preventDefault();
+	e.stopPropagation();
+	var sid = $(this).data('preview-style');
+	if (window.WenYinThemeSwitcher) {
+		window.WenYinThemeSwitcher.applyStyle(sid, true);
+	}
+});
+
+jform.on('submit', function() {
+	jsubmit.button('loading');
+	var postdata = jform.serialize();
+	$.xpost(jform.attr('action'), postdata, function(code, message) {
+		if (code == 0) {
+			if ($('#wy_clear_local').prop('checked')) {
+				try { localStorage.removeItem('wenyin-style'); } catch (err) {}
+				var chosen = jform.find('input[name="default_style"]:checked').val() || 'purple';
+				if (window.WenYinThemeSwitcher) {
+					window.WenYinThemeSwitcher.applyStyle(chosen, false);
+				}
+			}
+			$.alert(message);
+			setTimeout(function() { window.location.reload(); }, 600);
+		} else {
+			$.alert(message);
+			jsubmit.button('reset');
+		}
+	});
+	return false;
+});
+</script>

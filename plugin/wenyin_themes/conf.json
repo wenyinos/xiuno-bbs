@@ -1,0 +1,11 @@
+{
+    "name": "多主题风格切换",
+    "brief": "在保留默认「紫韵」主题的基础上，扩展晴空蓝韵、竹影青松、素墨暖纸 3 套主题风格（均含明/暗双配色），支持前台自由切换与后台设定默认风格。",
+    "version": "1.0.0",
+    "bbs_version": "4.0.0",
+    "installed": 1,
+    "enable": 1,
+    "hooks_rank": {},
+    "overwrites_rank": {},
+    "dependencies": []
+}

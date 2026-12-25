@@ -1,0 +1,17 @@
+					<div class="form-group row">
+						<label class="col-sm-2 form-control-label">默认主题风格：</label>
+						<div class="col-sm-10">
+							<div class="d-flex flex-wrap align-items-center" style="gap: 0.75rem;">
+								<div style="min-width: 220px;"><?php echo $input['wenyin_default_style'];?></div>
+								<a href="<?php echo url('plugin-setting-wenyin_themes');?>" class="small"><i class="icon-paint-brush"></i> 进入可视化主题预览设置 →</a>
+							</div>
+							<p class="mt-2 text-grey small mb-0">所有主题均内置明/暗双配色；未手动选择风格的新访客将默认展示此主题。</p>
+						</div>
+					</div>
+					<div class="form-group row">
+						<label class="col-sm-2 form-control-label">允许前台切换主题：</label>
+						<div class="col-sm-10">
+							<?php echo $input['wenyin_allow_user_switch'];?>
+							<p class="mt-2 text-grey small mb-0">关闭后将隐藏前台风格切换按钮，全站访客统一使用管理员设定的默认主题（日/夜切换仍保留）。</p>
+						</div>
+					</div>

@@ -1,0 +1,880 @@
+@charset "UTF-8";
+/*
+ * WenYin Themes Plugin Stylesheet
+ * 在保留默认「紫韵」(purple) 零改动的前提下，扩展 3 套明/暗双配色主题：
+ *   - ocean  晴空蓝韵（开源科技蓝）
+ *   - forest 竹影青松（清新护眼绿）
+ *   - amber  素墨暖纸（书卷编辑风）
+ * 100% 本地样式，零在线资源。
+ */
+
+/* ======================== 1. 风格切换按钮与弹层 ======================== */
+.wy-style-nav-item {
+	position: relative;
+}
+
+.btn-style-toggle {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 36px;
+	height: 36px;
+	padding: 0;
+	flex-shrink: 0;
+	border-radius: 50%;
+	border: 1px solid rgba(255, 255, 255, 0.36);
+	background: rgba(255, 255, 255, 0.12);
+	color: #fff;
+	font-size: 0.96rem;
+	cursor: pointer;
+	outline: none;
+	transition: all var(--transition-base);
+}
+
+.btn-style-toggle:hover,
+.btn-style-toggle[aria-expanded="true"] {
+	border-color: #fff;
+	background: rgba(255, 255, 255, 0.24);
+	transform: translateY(-1px);
+}
+
+.btn-style-toggle:focus-visible {
+	box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.38);
+}
+
+.btn-style-toggle .wy-style-dot {
+	position: absolute;
+	right: 3px;
+	bottom: 3px;
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	border: 1.5px solid #fff;
+	background-color: var(--purple-primary);
+	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
+}
+
+.wy-style-popover {
+	position: absolute;
+	top: calc(100% + 10px);
+	right: 0;
+	width: 284px;
+	padding: 0.72rem;
+	border-radius: 14px;
+	background-color: var(--surface-bg);
+	border: 1px solid var(--border-soft);
+	box-shadow: var(--shadow-soft);
+	color: var(--text-ink);
+	z-index: 1060;
+	text-align: left;
+}
+
+.wy-style-popover[hidden] {
+	display: none !important;
+}
+
+.wy-style-popover-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 0.15rem 0.25rem 0.55rem;
+	margin-bottom: 0.45rem;
+	border-bottom: 1px solid var(--border-soft);
+	font-size: 0.85rem;
+	font-weight: 600;
+	color: var(--text-ink);
+}
+
+.wy-style-popover-tip {
+	font-size: 0.72rem;
+	font-weight: 500;
+	color: var(--text-muted-purple);
+}
+
+.wy-style-list {
+	display: flex;
+	flex-direction: column;
+	gap: 0.36rem;
+}
+
+.wy-style-option {
+	display: flex;
+	align-items: center;
+	gap: 0.65rem;
+	width: 100%;
+	padding: 0.48rem 0.62rem;
+	border-radius: 10px;
+	border: 1px solid transparent;
+	background-color: transparent;
+	color: var(--text-ink);
+	text-align: left;
+	cursor: pointer;
+	outline: none;
+	transition: background-color var(--transition-base), border-color var(--transition-base);
+}
+
+.wy-style-option:hover,
+.wy-style-option:focus-visible {
+	background-color: var(--hover-bg);
+	border-color: var(--border-soft);
+}
+
+.wy-style-option.is-active {
+	background-color: var(--card-bg-warm);
+	border-color: var(--purple-primary);
+}
+
+.wy-swatch {
+	width: 28px;
+	height: 28px;
+	border-radius: 50%;
+	flex-shrink: 0;
+	border: 1px solid var(--border-strong);
+}
+
+.wy-style-meta {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	flex: 1;
+	line-height: 1.25;
+}
+
+.wy-style-name {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	font-size: 0.88rem;
+	font-weight: 600;
+	color: var(--text-ink);
+}
+
+.wy-style-default-tag {
+	display: inline-block;
+	padding: 0.06rem 0.36rem;
+	border-radius: 9999px;
+	background-color: var(--card-bg-warm2);
+	border: 1px solid var(--border-soft);
+	color: var(--purple-primary);
+	font-size: 0.66rem;
+	font-weight: 600;
+	line-height: 1.2;
+}
+
+.wy-style-sub {
+	font-size: 0.74rem;
+	color: var(--text-muted-purple);
+	margin-top: 0.14rem;
+}
+
+.wy-style-check {
+	font-size: 0.88rem;
+	color: var(--purple-primary);
+	opacity: 0;
+	transition: opacity var(--transition-base);
+}
+
+.wy-style-option.is-active .wy-style-check {
+	opacity: 1;
+}
+
+.wy-style-popover-foot {
+	padding-top: 0.5rem;
+	margin-top: 0.45rem;
+	border-top: 1px solid var(--border-soft);
+}
+
+.wy-style-reset {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.35rem;
+	width: 100%;
+	padding: 0.36rem 0.6rem;
+	border-radius: 8px;
+	border: 1px dashed var(--border-strong);
+	background: transparent;
+	color: var(--text-muted-purple);
+	font-size: 0.78rem;
+	font-weight: 500;
+	cursor: pointer;
+	outline: none;
+	transition: all var(--transition-base);
+}
+
+.wy-style-reset:hover,
+.wy-style-reset:focus-visible {
+	color: var(--purple-primary);
+	border-color: var(--purple-primary);
+	background-color: var(--hover-bg);
+}
+
+/* 移动端弹层固定定位，避免溢出 390px 屏幕 */
+.wy-style-popover.is-mobile-popover {
+	position: fixed;
+	top: 58px;
+	right: 12px;
+	width: min(296px, calc(100vw - 24px));
+}
+
+/* ======================== 2. 晴空蓝韵 (ocean) ======================== */
+html[data-style="ocean"] {
+	color-scheme: light;
+	--purple-primary: #1d6ce0;
+	--purple-dark: #1554b3;
+	--purple-deep: #0e3b7e;
+	--purple-soft: #438ef5;
+	--gradient-hero: linear-gradient(145deg, #103b7a 0%, #1d6ce0 56%, #3b93f7 100%);
+	--gradient-nav: linear-gradient(135deg, #103b7a 0%, #1d6ce0 62%, #2d8cf0 100%);
+
+	--page-bg: #f5f8fc;
+	--surface-bg: #ffffff;
+	--card-bg-warm: #eef4fc;
+	--card-bg-warm2: #e7f0fb;
+	--hover-bg: #f0f6fe;
+	--input-bg: #ffffff;
+	--footer-bg: #edf3fb;
+	--code-bg: #142238;
+	--code-color: #e4eefc;
+
+	--text-ink: #17273e;
+	--text-body: #3c4d63;
+	--text-muted-purple: #5c718c;
+	--link-color: #165ec7;
+	--link-hover: #0e3b7e;
+
+	--border-soft: #dce6f4;
+	--border-strong: #c2d4ec;
+
+	--radius-sm: 8px;
+	--card-radius: 12px;
+	--radius-lg: 14px;
+
+	--shadow-card: 0 4px 18px rgba(20, 62, 126, 0.055), 0 1px 2px rgba(20, 62, 126, 0.04);
+	--shadow-soft: 0 12px 30px rgba(16, 59, 122, 0.11), 0 2px 8px rgba(16, 59, 122, 0.05);
+	--shadow-nav: 0 4px 20px rgba(16, 59, 122, 0.18);
+}
+
+html[data-style="ocean"][data-theme="dark"] {
+	color-scheme: dark;
+	--purple-primary: #58a6ff;
+	--purple-dark: #3b8ef0;
+	--purple-deep: #9ecbff;
+	--purple-soft: #79b8ff;
+	--gradient-hero: linear-gradient(145deg, #0d2240 0%, #153a6b 55%, #1f5496 100%);
+	--gradient-nav: linear-gradient(135deg, #091426 0%, #102542 60%, #18365e 100%);
+
+	--page-bg: #0b1220;
+	--surface-bg: #111b2e;
+	--card-bg-warm: #16233a;
+	--card-bg-warm2: #101a2c;
+	--hover-bg: #1a2a45;
+	--input-bg: #0e1626;
+	--footer-bg: #080e1a;
+	--code-bg: #070d18;
+	--code-color: #dce9fa;
+
+	--text-ink: #eaf1fb;
+	--text-body: #b8c7dc;
+	--text-muted-purple: #879cb8;
+	--link-color: #79b8ff;
+	--link-hover: #b3d7ff;
+
+	--border-soft: #22324c;
+	--border-strong: #304568;
+
+	--shadow-card: 0 6px 24px rgba(0, 0, 0, 0.34), 0 1px 2px rgba(0, 0, 0, 0.24);
+	--shadow-soft: 0 14px 36px rgba(0, 0, 0, 0.48), 0 2px 8px rgba(0, 0, 0, 0.28);
+	--shadow-nav: 0 4px 22px rgba(0, 0, 0, 0.5);
+}
+
+html[data-style="ocean"] ::selection {
+	background: rgba(29, 108, 224, 0.2);
+	color: #0e3b7e;
+}
+
+html[data-style="ocean"][data-theme="dark"] ::selection {
+	background: rgba(88, 166, 255, 0.32);
+	color: #fff;
+}
+
+html[data-style="ocean"] .wy-stat-chip {
+	background-color: rgba(29, 108, 224, 0.08);
+	border-color: rgba(29, 108, 224, 0.16);
+}
+
+html[data-style="ocean"][data-theme="dark"] .wy-stat-chip {
+	background-color: rgba(88, 166, 255, 0.14);
+	border-color: rgba(88, 166, 255, 0.26);
+}
+
+html[data-style="ocean"] .wy-btn-create {
+	box-shadow: 0 6px 18px rgba(21, 84, 179, 0.22);
+}
+
+html[data-style="ocean"] .wy-btn-create:hover,
+html[data-style="ocean"] .wy-btn-create:focus {
+	box-shadow: 0 10px 24px rgba(21, 84, 179, 0.3);
+}
+
+html[data-style="ocean"] .card-header-tabs > .nav-item > .nav-link:hover:not(.active) {
+	background-color: rgba(29, 108, 224, 0.06);
+}
+
+html[data-style="ocean"] .btn-primary:focus,
+html[data-style="ocean"] .btn-primary.focus {
+	box-shadow: 0 0 0 0.2rem rgba(29, 108, 224, 0.32);
+}
+
+html[data-style="ocean"][data-theme="dark"] .btn-primary,
+html[data-style="ocean"][data-theme="dark"] .pagination .page-item.active .page-link,
+html[data-style="ocean"][data-theme="dark"] .list-group-item.active,
+html[data-style="ocean"][data-theme="dark"] .wy-admin .btn-group .btn.active,
+html[data-style="ocean"][data-theme="dark"] .wy-admin .btn-group .btn.btn-secondary.active {
+	background-color: #1f6feb;
+	border-color: #1f6feb;
+	color: #fff;
+}
+
+html[data-style="ocean"][data-theme="dark"] .btn-primary:hover,
+html[data-style="ocean"][data-theme="dark"] .btn-primary:focus {
+	background-color: #3580f5;
+	border-color: #3580f5;
+}
+
+html[data-style="ocean"] .form-control:focus,
+html[data-style="ocean"] .custom-select:focus {
+	box-shadow: 0 0 0 0.2rem rgba(29, 108, 224, 0.2);
+}
+
+html[data-style="ocean"][data-theme="dark"] .btn-theme-toggle {
+	border-color: rgba(88, 166, 255, 0.45);
+	background: rgba(88, 166, 255, 0.14);
+	color: #ffd97d;
+}
+
+html[data-style="ocean"][data-theme="dark"] .btn-style-toggle {
+	border-color: rgba(88, 166, 255, 0.45);
+	background: rgba(88, 166, 255, 0.14);
+}
+
+html[data-style="ocean"][data-theme="dark"] .badge-secondary {
+	background-color: #1f3352;
+	color: #d6e7ff;
+}
+
+html[data-style="ocean"][data-theme="dark"] .alert-info {
+	background-color: rgba(88, 166, 255, 0.14);
+	color: #cde4ff;
+}
+
+html[data-style="ocean"] .thread .avatar-3,
+html[data-style="ocean"] .post .avatar-3,
+html[data-style="ocean"] .card-thread .avatar-3 {
+	box-shadow: 0 2px 8px rgba(20, 62, 126, 0.1);
+}
+
+@media (max-width: 991.98px) {
+	html[data-style="ocean"] #header #nav {
+		background: rgba(11, 34, 68, 0.36);
+	}
+}
+
+@media (max-width: 767.98px) {
+	html[data-style="ocean"].wy-admin #header #nav,
+	html[data-style="ocean"] .wy-admin #header #nav {
+		background: rgba(11, 34, 68, 0.36);
+	}
+}
+
+/* ======================== 3. 竹影青松 (forest) ======================== */
+html[data-style="forest"] {
+	color-scheme: light;
+	--purple-primary: #1b8a5a;
+	--purple-dark: #146b45;
+	--purple-deep: #0e4c31;
+	--purple-soft: #31a874;
+	--gradient-hero: linear-gradient(145deg, #12583a 0%, #1b8a5a 56%, #2ea671 100%);
+	--gradient-nav: linear-gradient(135deg, #12583a 0%, #1b8a5a 62%, #279f6b 100%);
+
+	--page-bg: #f4faf7;
+	--surface-bg: #ffffff;
+	--card-bg-warm: #ecf6f1;
+	--card-bg-warm2: #e4f2eb;
+	--hover-bg: #eff8f3;
+	--input-bg: #ffffff;
+	--footer-bg: #eaf5ef;
+	--code-bg: #132820;
+	--code-color: #e3f5ec;
+
+	--text-ink: #163026;
+	--text-body: #3c544a;
+	--text-muted-purple: #567568;
+	--link-color: #16734b;
+	--link-hover: #0e4c31;
+
+	--border-soft: #d6e9df;
+	--border-strong: #b8d7c7;
+
+	--radius-sm: 10px;
+	--card-radius: 14px;
+	--radius-lg: 16px;
+
+	--shadow-card: 0 4px 18px rgba(18, 88, 58, 0.055), 0 1px 2px rgba(18, 88, 58, 0.04);
+	--shadow-soft: 0 12px 30px rgba(18, 88, 58, 0.1), 0 2px 8px rgba(18, 88, 58, 0.05);
+	--shadow-nav: 0 4px 20px rgba(18, 88, 58, 0.16);
+}
+
+html[data-style="forest"][data-theme="dark"] {
+	color-scheme: dark;
+	--purple-primary: #4ad295;
+	--purple-dark: #33b87c;
+	--purple-deep: #98ecc5;
+	--purple-soft: #6ae0ab;
+	--gradient-hero: linear-gradient(145deg, #0d2b1f 0%, #154531 55%, #1e6246 100%);
+	--gradient-nav: linear-gradient(135deg, #0a1f16 0%, #123325 60%, #1b4a36 100%);
+
+	--page-bg: #0c1713;
+	--surface-bg: #13221c;
+	--card-bg-warm: #182b23;
+	--card-bg-warm2: #111f1a;
+	--hover-bg: #1d332a;
+	--input-bg: #0f1b16;
+	--footer-bg: #09120e;
+	--code-bg: #08100d;
+	--code-color: #dcf2e8;
+
+	--text-ink: #e8f5ef;
+	--text-body: #b8d2c6;
+	--text-muted-purple: #84a698;
+	--link-color: #69dda8;
+	--link-hover: #a8efd0;
+
+	--border-soft: #233c32;
+	--border-strong: #315345;
+
+	--shadow-card: 0 6px 24px rgba(0, 0, 0, 0.34), 0 1px 2px rgba(0, 0, 0, 0.24);
+	--shadow-soft: 0 14px 36px rgba(0, 0, 0, 0.48), 0 2px 8px rgba(0, 0, 0, 0.28);
+	--shadow-nav: 0 4px 22px rgba(0, 0, 0, 0.5);
+}
+
+html[data-style="forest"] ::selection {
+	background: rgba(27, 138, 90, 0.2);
+	color: #0e4c31;
+}
+
+html[data-style="forest"][data-theme="dark"] ::selection {
+	background: rgba(74, 210, 149, 0.3);
+	color: #fff;
+}
+
+html[data-style="forest"] .wy-stat-chip {
+	background-color: rgba(27, 138, 90, 0.08);
+	border-color: rgba(27, 138, 90, 0.16);
+}
+
+html[data-style="forest"][data-theme="dark"] .wy-stat-chip {
+	background-color: rgba(74, 210, 149, 0.14);
+	border-color: rgba(74, 210, 149, 0.25);
+}
+
+html[data-style="forest"] .wy-btn-create {
+	box-shadow: 0 6px 18px rgba(18, 88, 58, 0.22);
+}
+
+html[data-style="forest"] .wy-btn-create:hover,
+html[data-style="forest"] .wy-btn-create:focus {
+	box-shadow: 0 10px 24px rgba(18, 88, 58, 0.3);
+}
+
+html[data-style="forest"] .card-header-tabs > .nav-item > .nav-link:hover:not(.active) {
+	background-color: rgba(27, 138, 90, 0.06);
+}
+
+html[data-style="forest"] .btn-primary:focus,
+html[data-style="forest"] .btn-primary.focus {
+	box-shadow: 0 0 0 0.2rem rgba(27, 138, 90, 0.32);
+}
+
+html[data-style="forest"][data-theme="dark"] .btn-primary,
+html[data-style="forest"][data-theme="dark"] .pagination .page-item.active .page-link,
+html[data-style="forest"][data-theme="dark"] .list-group-item.active,
+html[data-style="forest"][data-theme="dark"] .wy-admin .btn-group .btn.active,
+html[data-style="forest"][data-theme="dark"] .wy-admin .btn-group .btn.btn-secondary.active {
+	background-color: #1f8a5b;
+	border-color: #1f8a5b;
+	color: #fff;
+}
+
+html[data-style="forest"][data-theme="dark"] .btn-primary:hover,
+html[data-style="forest"][data-theme="dark"] .btn-primary:focus {
+	background-color: #26a16b;
+	border-color: #26a16b;
+}
+
+html[data-style="forest"] .form-control:focus,
+html[data-style="forest"] .custom-select:focus {
+	box-shadow: 0 0 0 0.2rem rgba(27, 138, 90, 0.2);
+}
+
+html[data-style="forest"][data-theme="dark"] .btn-theme-toggle {
+	border-color: rgba(74, 210, 149, 0.45);
+	background: rgba(74, 210, 149, 0.14);
+	color: #ffd97d;
+}
+
+html[data-style="forest"][data-theme="dark"] .btn-style-toggle {
+	border-color: rgba(74, 210, 149, 0.45);
+	background: rgba(74, 210, 149, 0.14);
+}
+
+html[data-style="forest"][data-theme="dark"] .badge-secondary {
+	background-color: #1e3b2f;
+	color: #cef3e2;
+}
+
+html[data-style="forest"][data-theme="dark"] .alert-info {
+	background-color: rgba(74, 210, 149, 0.14);
+	color: #c2f2dc;
+}
+
+html[data-style="forest"] .thread .avatar-3,
+html[data-style="forest"] .post .avatar-3,
+html[data-style="forest"] .card-thread .avatar-3 {
+	box-shadow: 0 2px 8px rgba(18, 88, 58, 0.1);
+}
+
+@media (max-width: 991.98px) {
+	html[data-style="forest"] #header #nav {
+		background: rgba(8, 36, 24, 0.38);
+	}
+}
+
+@media (max-width: 767.98px) {
+	html[data-style="forest"] .wy-admin #header #nav {
+		background: rgba(8, 36, 24, 0.38);
+	}
+}
+
+/* ======================== 4. 素墨暖纸 (amber) ======================== */
+html[data-style="amber"] {
+	color-scheme: light;
+	--purple-primary: #c46b1d;
+	--purple-dark: #9e5112;
+	--purple-deep: #7a3b0b;
+	--purple-soft: #de8b3c;
+	--gradient-hero: linear-gradient(145deg, #8f4710 0%, #c46b1d 58%, #df8d41 100%);
+	--gradient-nav: linear-gradient(135deg, #2b231e 0%, #3d3129 60%, #4f3f35 100%);
+
+	--page-bg: #faf7f2;
+	--surface-bg: #fffdf9;
+	--card-bg-warm: #f4eee4;
+	--card-bg-warm2: #eee5d8;
+	--hover-bg: #f7f2e9;
+	--input-bg: #fffdf9;
+	--footer-bg: #f2ece2;
+	--code-bg: #26201c;
+	--code-color: #f3e8da;
+
+	--text-ink: #2b231e;
+	--text-body: #4d4239;
+	--text-muted-purple: #786a5c;
+	--link-color: #a85614;
+	--link-hover: #7a3b0b;
+
+	--border-soft: #e6ddd0;
+	--border-strong: #d4c5b2;
+
+	--radius-sm: 7px;
+	--card-radius: 10px;
+	--radius-lg: 12px;
+
+	--shadow-card: 0 3px 14px rgba(43, 35, 30, 0.055), 0 1px 2px rgba(43, 35, 30, 0.04);
+	--shadow-soft: 0 12px 28px rgba(43, 35, 30, 0.12), 0 2px 6px rgba(43, 35, 30, 0.05);
+	--shadow-nav: 0 3px 16px rgba(27, 21, 18, 0.22);
+}
+
+html[data-style="amber"][data-theme="dark"] {
+	color-scheme: dark;
+	--purple-primary: #e89c4c;
+	--purple-dark: #d18130;
+	--purple-deep: #f8cca0;
+	--purple-soft: #f0b270;
+	--gradient-hero: linear-gradient(145deg, #472812 0%, #6e3c16 58%, #965220 100%);
+	--gradient-nav: linear-gradient(135deg, #1a1512 0%, #28201a 60%, #362b22 100%);
+
+	--page-bg: #171411;
+	--surface-bg: #211c18;
+	--card-bg-warm: #29231d;
+	--card-bg-warm2: #1d1814;
+	--hover-bg: #2e2720;
+	--input-bg: #191512;
+	--footer-bg: #120f0d;
+	--code-bg: #100d0b;
+	--code-color: #f0e3d3;
+
+	--text-ink: #f3ece2;
+	--text-body: #cfc3b4;
+	--text-muted-purple: #a19280;
+	--link-color: #f0ae6a;
+	--link-hover: #fbd4aa;
+
+	--border-soft: #362e27;
+	--border-strong: #4a3f35;
+
+	--shadow-card: 0 6px 22px rgba(0, 0, 0, 0.36), 0 1px 2px rgba(0, 0, 0, 0.24);
+	--shadow-soft: 0 14px 36px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.3);
+	--shadow-nav: 0 4px 22px rgba(0, 0, 0, 0.55);
+}
+
+/* 素墨暖纸书卷质感细节 */
+html[data-style="amber"] #header .nav-item.active > .nav-link,
+html[data-style="amber"] #header .nav-link.active {
+	background-color: rgba(222, 139, 60, 0.24);
+	box-shadow: inset 0 0 0 1px rgba(232, 156, 76, 0.42);
+}
+
+html[data-style="amber"] .thread .subject {
+	letter-spacing: 0.01em;
+}
+
+html[data-style="amber"] .message {
+	letter-spacing: 0.01em;
+	line-height: 1.88;
+}
+
+html[data-style="amber"] ::selection {
+	background: rgba(196, 107, 29, 0.2);
+	color: #5e2d08;
+}
+
+html[data-style="amber"][data-theme="dark"] ::selection {
+	background: rgba(232, 156, 76, 0.32);
+	color: #fff;
+}
+
+html[data-style="amber"] .wy-stat-chip {
+	background-color: rgba(196, 107, 29, 0.08);
+	border-color: rgba(196, 107, 29, 0.18);
+}
+
+html[data-style="amber"][data-theme="dark"] .wy-stat-chip {
+	background-color: rgba(232, 156, 76, 0.14);
+	border-color: rgba(232, 156, 76, 0.26);
+}
+
+html[data-style="amber"] .wy-btn-create {
+	box-shadow: 0 5px 16px rgba(122, 59, 11, 0.22);
+}
+
+html[data-style="amber"] .wy-btn-create:hover,
+html[data-style="amber"] .wy-btn-create:focus {
+	box-shadow: 0 8px 22px rgba(122, 59, 11, 0.3);
+}
+
+html[data-style="amber"] .card-header-tabs > .nav-item > .nav-link:hover:not(.active) {
+	background-color: rgba(196, 107, 29, 0.07);
+}
+
+html[data-style="amber"] .btn-primary:focus,
+html[data-style="amber"] .btn-primary.focus {
+	box-shadow: 0 0 0 0.2rem rgba(196, 107, 29, 0.32);
+}
+
+html[data-style="amber"][data-theme="dark"] .btn-primary,
+html[data-style="amber"][data-theme="dark"] .pagination .page-item.active .page-link,
+html[data-style="amber"][data-theme="dark"] .list-group-item.active,
+html[data-style="amber"][data-theme="dark"] .wy-admin .btn-group .btn.active,
+html[data-style="amber"][data-theme="dark"] .wy-admin .btn-group .btn.btn-secondary.active {
+	background-color: #b9641b;
+	border-color: #b9641b;
+	color: #fff;
+}
+
+html[data-style="amber"][data-theme="dark"] .btn-primary:hover,
+html[data-style="amber"][data-theme="dark"] .btn-primary:focus {
+	background-color: #d17424;
+	border-color: #d17424;
+}
+
+html[data-style="amber"] .form-control:focus,
+html[data-style="amber"] .custom-select:focus {
+	box-shadow: 0 0 0 0.2rem rgba(196, 107, 29, 0.22);
+}
+
+html[data-style="amber"][data-theme="dark"] .btn-theme-toggle {
+	border-color: rgba(232, 156, 76, 0.45);
+	background: rgba(232, 156, 76, 0.14);
+	color: #ffd97d;
+}
+
+html[data-style="amber"][data-theme="dark"] .btn-style-toggle {
+	border-color: rgba(232, 156, 76, 0.45);
+	background: rgba(232, 156, 76, 0.14);
+}
+
+html[data-style="amber"][data-theme="dark"] .badge-secondary {
+	background-color: #3d3126;
+	color: #f3e4d0;
+}
+
+html[data-style="amber"][data-theme="dark"] .alert-info {
+	background-color: rgba(232, 156, 76, 0.14);
+	color: #f7dfc1;
+}
+
+html[data-style="amber"] .thread .avatar-3,
+html[data-style="amber"] .post .avatar-3,
+html[data-style="amber"] .card-thread .avatar-3 {
+	box-shadow: 0 2px 6px rgba(43, 35, 30, 0.12);
+}
+
+@media (max-width: 991.98px) {
+	html[data-style="amber"] #header #nav {
+		background: rgba(26, 20, 16, 0.5);
+	}
+}
+
+@media (max-width: 767.98px) {
+	html[data-style="amber"] .wy-admin #header #nav {
+		background: rgba(26, 20, 16, 0.5);
+	}
+}
+
+/* ======================== 5. 后台插件可视化设置页 ======================== */
+.wy-theme-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+	gap: 1rem;
+}
+
+.wy-theme-card {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	padding: 0.9rem;
+	border-radius: 14px;
+	border: 1.5px solid var(--border-soft);
+	background-color: var(--surface-bg);
+	cursor: pointer;
+	transition: border-color var(--transition-base), box-shadow var(--transition-base), transform var(--transition-base);
+}
+
+.wy-theme-card:hover {
+	border-color: var(--purple-primary);
+	transform: translateY(-2px);
+	box-shadow: var(--shadow-soft);
+}
+
+.wy-theme-card.is-selected {
+	border-color: var(--purple-primary);
+	background-color: var(--card-bg-warm);
+	box-shadow: 0 0 0 3px rgba(111, 66, 193, 0.14);
+}
+
+html[data-style="ocean"] .wy-theme-card.is-selected {
+	box-shadow: 0 0 0 3px rgba(29, 108, 224, 0.16);
+}
+
+html[data-style="forest"] .wy-theme-card.is-selected {
+	box-shadow: 0 0 0 3px rgba(27, 138, 90, 0.16);
+}
+
+html[data-style="amber"] .wy-theme-card.is-selected {
+	box-shadow: 0 0 0 3px rgba(196, 107, 29, 0.18);
+}
+
+.wy-theme-preview {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 0.45rem;
+	margin-bottom: 0.78rem;
+}
+
+.wy-preview-pane {
+	border-radius: 8px;
+	overflow: hidden;
+	border: 1px solid rgba(128, 128, 128, 0.18);
+	height: 74px;
+	display: flex;
+	flex-direction: column;
+}
+
+.wy-preview-nav {
+	height: 18px;
+	width: 100%;
+	display: flex;
+	align-items: center;
+	padding: 0 6px;
+	gap: 3px;
+}
+
+.wy-preview-nav span {
+	width: 10px;
+	height: 4px;
+	border-radius: 2px;
+	background: rgba(255, 255, 255, 0.78);
+}
+
+.wy-preview-body {
+	flex: 1;
+	padding: 7px 6px;
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+}
+
+.wy-preview-line {
+	height: 5px;
+	border-radius: 3px;
+	opacity: 0.28;
+}
+
+.wy-preview-pill {
+	width: 34px;
+	height: 10px;
+	border-radius: 5px;
+}
+
+.wy-preview-tag {
+	font-size: 0.68rem;
+	font-weight: 600;
+	opacity: 0.72;
+	text-align: center;
+	margin-top: 0.2rem;
+	color: var(--text-muted-purple);
+}
+
+.wy-theme-card-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem;
+	margin-bottom: 0.28rem;
+}
+
+.wy-theme-card-title {
+	font-size: 0.98rem;
+	font-weight: 700;
+	color: var(--text-ink);
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	margin: 0;
+}
+
+.wy-theme-card-desc {
+	font-size: 0.8rem;
+	line-height: 1.5;
+	color: var(--text-muted-purple);
+	margin-bottom: 0.72rem;
+	flex: 1;
+}
+
+.wy-theme-card-foot {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem;
+}
