@@ -40,21 +40,42 @@ if(DEBUG > 1) {
 
 include APP_PATH.'model/plugin.func.php';
 
-// 源码版本变更时自动清理旧 tmp 编译缓存，防止覆盖升级后旧 model.min.php 与新模板不匹配
+// 源码版本变更时自动同步版本号并清理旧 tmp 编译缓存，避免覆盖升级后版本滞后或旧缓存不匹配
 !defined('XIUNO_CODE_VER') AND define('XIUNO_CODE_VER', '4.1.1');
+$_xn_conf_ver = isset($conf['version']) ? (string)$conf['version'] : '';
+$_xn_conf_sver = isset($conf['static_version']) ? (string)$conf['static_version'] : '';
+$conf['version'] = XIUNO_CODE_VER;
+$conf['static_version'] = '?'.XIUNO_CODE_VER;
+$_SERVER['conf']['version'] = $conf['version'];
+$_SERVER['conf']['static_version'] = $conf['static_version'];
+
 $_xn_build_flag = $conf['tmp_path'].'build_'.XIUNO_CODE_VER.'.flag';
 if(is_dir($conf['tmp_path']) && !is_file($_xn_build_flag)) {
-	foreach(array('*.php', '*.htm', 'build_*.flag') as $_xn_pat) {
-		$_xn_old = glob($conf['tmp_path'].$_xn_pat);
-		if(is_array($_xn_old)) {
-			foreach($_xn_old as $_xn_f) {
-				is_file($_xn_f) AND @unlink($_xn_f);
+	$_xn_lock_fp = @fopen($conf['tmp_path'].'upgrade.lock', 'c');
+	$_xn_locked = ($_xn_lock_fp !== FALSE && @flock($_xn_lock_fp, LOCK_EX | LOCK_NB));
+	if($_xn_locked || $_xn_lock_fp === FALSE) {
+		foreach(array('*.php', '*.htm', 'build_*.flag') as $_xn_pat) {
+			$_xn_old = glob($conf['tmp_path'].$_xn_pat);
+			if(is_array($_xn_old)) {
+				foreach($_xn_old as $_xn_f) {
+					is_file($_xn_f) AND @unlink($_xn_f);
+				}
 			}
 		}
+		if(($_xn_conf_ver !== XIUNO_CODE_VER || $_xn_conf_sver !== '?'.XIUNO_CODE_VER) && is_writable(APP_PATH.'conf/conf.php')) {
+			@file_replace_var(APP_PATH.'conf/conf.php', array(
+				'version' => XIUNO_CODE_VER,
+				'static_version' => '?'.XIUNO_CODE_VER,
+			));
+		}
+		@file_put_contents($_xn_build_flag, XIUNO_CODE_VER);
 	}
-	@file_put_contents($_xn_build_flag, XIUNO_CODE_VER);
+	if($_xn_lock_fp !== FALSE) {
+		$_xn_locked AND @flock($_xn_lock_fp, LOCK_UN);
+		@fclose($_xn_lock_fp);
+	}
 }
-unset($_xn_build_flag, $_xn_pat, $_xn_old, $_xn_f);
+unset($_xn_conf_ver, $_xn_conf_sver, $_xn_build_flag, $_xn_lock_fp, $_xn_locked, $_xn_pat, $_xn_old, $_xn_f);
 
 include _include(APP_PATH.'model.inc.php');
 include _include(APP_PATH.'index.inc.php');

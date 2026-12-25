@@ -15,6 +15,7 @@ This repository is the **wenyinos** maintained **v4.1.1** release, including the
 ## Highlights in v4.1.1
 
 - **Multi-Theme Switcher Plugin (`plugin/wenyin_themes/`)**: Keeps the default Purple theme untouched while adding **Ocean**, **Forest**, and **Amber** themes (each with light & dark palettes, 100% locally hosted with zero external assets). Users can switch styles on both desktop and mobile; admins can configure the default site theme and toggle user switching from either General Settings or the plugin's visual dual-swatch preview page.
+- **Automatic Version & Cache Sync on Upgrade**: First visit after extracting a release archive automatically clears stale `tmp/` caches and syncs `version` / `static_version` in memory and (when writable, under a non-blocking lock) inside `conf/conf.php`.
 - **WenYin Purple Theme with Light/Dark Mode**: Inspired by `wenyinos.com`, sharing `localStorage['wenyin-theme']` with the main site and auth center, with flash-free loading, compact header stats chips, and full dark-mode support across bundled plugins.
 - **Comprehensive Security Hardening**: Attachment delete authorization, CLI guards on `tool/` scripts, HMAC-SHA256 `bbs_token` with server-side `token_ver` revocation, same-origin CSRF checks, `DOMDocument` whitelist sanitization for `sitebrief`, `xn_sso` immutable `sso_uid` binding and admin demotion sync, and plugin-wide permission/XSS/deserialization fixes.
 - **PHP 8.4 / 8.5 Compatibility**: Zero lint errors across the codebase, updated deprecations and null guards, synced `xiunophp.min.php`.
@@ -31,7 +32,7 @@ See [CHANGELOG.md](./CHANGELOG.md) for full details and upgrade instructions.
 
 ## Upgrading to v4.1.1
 
-- **From 4.1.0**: **No database changes required**. Extract `xiuno-bbs-4.1.1.zip` over your site directory (old `tmp/` caches are cleared automatically on first visit), update `version` / `static_version` in `conf/conf.php` to `'4.1.1'` / `'?4.1.1'`, and reload PHP-FPM.
+- **From 4.1.0**: **No database changes or manual `conf/conf.php` edits required**. Extract `xiuno-bbs-4.1.1.zip` over your site directory (old `tmp/` caches and `version` / `static_version` are synced automatically on first visit), and reload PHP-FPM to clear OPcache.
 - **From 4.0.x**:
   1. Back up your database and run the idempotent migration script [tool/upgrade_4.1.0.sql](./tool/upgrade_4.1.0.sql) (replace `bbs_` if using a custom table prefix).
   2. Extract the clean release archive over your site directory (`conf/conf.php`, `conf/smtp.conf.php`, and `upload/` are excluded from the archive).

@@ -15,6 +15,7 @@ Xiuno BBS 是轻量且可扩展的 PHP 论坛系统。
 ## v4.1.1 主要更新
 
 - **多主题风格扩展插件（`plugin/wenyin_themes/`）**：默认「紫韵」零改动，新增 **晴空蓝韵 / 竹影青松 / 素墨暖纸** 3 套明/暗双配色主题（100% 本地加载、零外链）；支持前台桌面+移动端自由切换，管理员可在后台「基本设置」或插件可视化双色卡页设置全站默认主题风格与是否允许前台切换。
+- **升级自动同步版本与缓存**：覆盖升级包后首次访问自动清理旧 `tmp/` 编译缓存，并自动同步内存与 `conf/conf.php` 中的 `version` / `static_version`（只读 `conf.php` 亦自动内存兜底生效）。
 - **WenYin 紫韵默认主题（日间 / 夜间切换）**：参考 `wenyinos.com` 主站风格，支持一键切换柔紫白日间与深暮紫夜间（与主站及认证中心共用 `localStorage['wenyin-theme']`），紧凑统计胶囊与全插件暗色适配。
 - **全量安全加固**：涵盖附件权限、工具脚本 CLI 门禁、`bbs_token` HMAC-SHA256 + `token_ver` 服务端撤销、前后台 CSRF 防护、`DOMDocument` 白名单 `sitebrief` 净化、`xn_sso` `sso_uid` 绑定与权限降级回收、`xn_search`/`haya_*`/`abs_menu`/`huux_*` 等插件全面加固。
 - **PHP 8.4 / 8.5 兼容**：修复大量弃用/空值/逻辑缺陷，全库零语法错误，同步 `xiunophp.min.php`。
@@ -31,7 +32,7 @@ Xiuno BBS 是轻量且可扩展的 PHP 论坛系统。
 
 ## 升级到 v4.1.1
 
-- **从 4.1.0 升级**：**无需执行 SQL**，直接解压 `xiuno-bbs-4.1.1.zip` 覆盖站点目录即可（首次访问会自动清理旧 `tmp/` 缓存），建议同步更新 `conf/conf.php` 中 `version` 与 `static_version` 为 `'4.1.1'` / `'?4.1.1'` 并重载 PHP-FPM。
+- **从 4.1.0 升级**：**无需执行 SQL、无需手动修改 `conf/conf.php`**，直接解压 `xiuno-bbs-4.1.1.zip` 覆盖站点目录即可（首次访问会自动清理旧 `tmp/` 缓存并同步版本号与 `?4.1.1`），建议重载 PHP-FPM 清空 OPcache。
 - **从 4.0.x 升级**：
   1. 先备份生产库，并执行幂等升级脚本 [tool/upgrade_4.1.0.sql](./tool/upgrade_4.1.0.sql)（自定义表前缀请先替换 `bbs_`）。
   2. 解压 Release 纯净源码包覆盖站点目录（不会覆盖 `conf/conf.php`、`conf/smtp.conf.php` 与 `upload/`）。
